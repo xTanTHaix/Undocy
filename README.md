@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/readme/hero-dog-courier.png" alt="Undocy Flying Hero Mascot" width="286" />
+<img src="assets/readme/hero-dog-courier.png" alt="Undocy Flying Hero Mascot" width="300" />
 
 # Undocy
 
@@ -745,11 +745,11 @@ python -m venv desktop\.venv
 ## ขนาดโค้ดเบส (Codebase Breakdown · v0.1.0)
 
 <details>
-<summary><strong>ดูสถิติภาษาและบรรทัดโค้ดจริง (Pure SLOC · v0.1.0 — 286 ไฟล์ / 163,155 SLOC)</strong></summary>
+<summary><strong>ดูสถิติภาษาและบรรทัดโค้ดจริง (Pure SLOC · v0.1.0 — 286 ไฟล์ / 163,173 SLOC)</strong></summary>
 
 | Language | Files | Pure SLOC | Share |
 | :--- | ---: | ---: | ---: |
-| Rust | 193 | 116,137 | 71.2% |
+| Rust | 193 | 116,155 | 71.2% |
 | TypeScript | 21 | 20,747 | 12.7% |
 | CSS / SCSS | 7 | 11,737 | 7.2% |
 | Python | 38 | 6,856 | 4.2% |
@@ -757,7 +757,7 @@ python -m venv desktop\.venv
 | HTML | 3 | 2,986 | 1.8% |
 | Shell | 2 | 136 | 0.1% |
 | React TSX | 1 | 8 | 0.0% |
-| **Total (v0.1.0)** | **286** | **163,155** | **100.0%** |
+| **Total (v0.1.0)** | **286** | **163,173** | **100.0%** |
 
 </details>
 
