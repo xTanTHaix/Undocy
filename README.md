@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/readme/hero-dog-courier.png" alt="Undocy Flying Hero Mascot" width="260" />
+<img src="assets/readme/hero-dog-courier.png" alt="Undocy Flying Hero Mascot" width="286" />
 
 # Undocy
 
