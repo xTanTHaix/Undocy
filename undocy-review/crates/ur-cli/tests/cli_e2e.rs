@@ -720,8 +720,26 @@ fn binary_handles_missing_repo_bad_config_and_missing_out_with_exit_3() {
         .get("out_dir")
         .and_then(JsonValue::as_str)
         .expect("out_dir in json");
-    assert!(Path::new(out_dir).starts_with(home.path()));
-    assert!(!Path::new(out_dir).starts_with(repo.path()));
+    let strip_verbatim = |p: &Path| -> PathBuf {
+        let s = p.to_string_lossy();
+        let stripped = s.strip_prefix(r"\\?\").unwrap_or(&s);
+        PathBuf::from(stripped)
+    };
+    let out_norm = strip_verbatim(Path::new(out_dir));
+    let home_norm = strip_verbatim(
+        &fs::canonicalize(home.path()).unwrap_or_else(|_| home.path().to_path_buf()),
+    );
+    let repo_norm = strip_verbatim(
+        &fs::canonicalize(repo.path()).unwrap_or_else(|_| repo.path().to_path_buf()),
+    );
+    assert!(
+        out_norm.starts_with(&home_norm) || out_norm.starts_with(home.path()),
+        "expected out_dir {} under home {} (or {})",
+        out_norm.display(),
+        home_norm.display(),
+        home.path().display()
+    );
+    assert!(!out_norm.starts_with(&repo_norm) && !out_norm.starts_with(repo.path()));
 
     // Verify `check --repo` returns exit 0 on the clean repo.
     let out_check = TempDir::create("check_repo_out");

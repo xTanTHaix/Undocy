@@ -45,5 +45,6 @@ jobs:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
         with:
           args: >
+            -Dsonar.organization=xtanthaix
             -Dsonar.projectKey=xTanTHaix_Undocy
             -Dsonar.rust.lcov.reportPaths=lcov.info

@@ -50,7 +50,9 @@ jobs:
 
       - name: Build & test undocy-review workspace (23 crates)
         working-directory: undocy-review
-        run: cargo test --workspace
+        run: |
+          cargo build --workspace --bins
+          cargo test --workspace
 
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
