@@ -671,13 +671,18 @@ Pop-Location
 
 </details>
 
-### 3. ติดตั้ง Companion Skill (`skills/undocy-archaeologist/`)
+---
+
+<details>
+<summary><strong>3. ติดตั้ง Companion Skill (<code>skills/undocy-archaeologist/</code>)</strong></summary>
 
 คัดลอกทั้งโฟลเดอร์ `skills/undocy-archaeologist/` (รวม `SKILL.md` และ `references/`) ไปวางในโฟลเดอร์ skills ของ harness เพื่อให้ AI Agent รู้ workflow ทั้ง 3 Track (Static Wiring, Behavioral Automaton Learning, และ Deep Code Review `ur_*` + Hub UI):
 
 - **Google Antigravity:** `%USERPROFILE%\.gemini\config\plugins\undocy\skills\undocy-archaeologist\` (Windows) หรือ `~/.gemini/config/plugins/undocy/skills/undocy-archaeologist/` (Linux)
 - **Claude Code:** `~/.claude/skills/undocy-archaeologist/`
 - **Agent อื่น ๆ:** โฟลเดอร์ skills ของ harness นั้น (เช่น `.agent/skills/undocy-archaeologist/`)
+
+</details>
 
 ### 4. ตรวจสอบหลังติดตั้ง (Read-Only Smoke Check)
 

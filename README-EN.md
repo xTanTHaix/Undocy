@@ -671,13 +671,18 @@ Pop-Location
 
 </details>
 
-### 3. Install Companion Skill (`skills/undocy-archaeologist/`)
+---
+
+<details>
+<summary><strong>3. Install Companion Skill (<code>skills/undocy-archaeologist/</code>)</strong></summary>
 
 Copy the entire `skills/undocy-archaeologist/` folder (including `SKILL.md` and `references/`) into your harness's skills directory so your AI Agent knows all 3 tracks (Static Wiring, Behavioral Automaton Learning, and Deep Code Review `ur_*` + Hub UI):
 
 - **Google Antigravity:** `%USERPROFILE%\.gemini\config\plugins\undocy\skills\undocy-archaeologist\` (Windows) or `~/.gemini/config/plugins/undocy/skills/undocy-archaeologist/` (Linux)
 - **Claude Code:** `~/.claude/skills/undocy-archaeologist/`
 - **Other harnesses:** Your harness's skills folder (e.g., `.agent/skills/undocy-archaeologist/`)
+
+</details>
 
 ### 4. Post-Install Read-Only Smoke Check
 
