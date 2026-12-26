@@ -880,7 +880,6 @@ button.st-stat-tile:hover { border-color: var(--st-accent-border); transform: tr
   background: var(--st-glass);
   border: 1px solid var(--st-border-strong);
   box-shadow: var(--st-shadow);
-  background: var(--st-glass);
   /* Stacked blur removed here to avoid double GPU compositing over glowing cells; modals keep blur. */
   transition: opacity 120ms ease;
   will-change: transform, opacity;

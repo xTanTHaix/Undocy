@@ -1315,18 +1315,28 @@ function buildToolIcon(id: ToolId): HTMLElement {
   ]);
 }
 
+function getToolTargetOrigin(): string {
+  const origin = window.location.origin;
+  return origin && origin !== "null" ? origin : "*";
+}
+
 function bindToolSyncListener(): void {
   if (toolSyncListenerBound) return;
   toolSyncListenerBound = true;
   window.addEventListener("message", (ev: MessageEvent) => {
+    const parentOrigin = window.location.origin;
+    if (parentOrigin && parentOrigin !== "null" && ev.origin !== parentOrigin && ev.origin !== "null") {
+      return;
+    }
     const msg = ev.data;
     if (!msg || typeof msg !== "object") return;
     if (msg.type !== "undocy-tool-ready") return;
+    const targetOrigin = getToolTargetOrigin();
     for (const [, iframe] of toolFrameCache.entries()) {
       if (iframe.contentWindow && ev.source === iframe.contentWindow) {
         iframe.contentWindow.postMessage(
           { type: "undocy-tool-sync", lang: state.lang, theme: state.theme },
-          "*",
+          targetOrigin,
         );
       }
     }
@@ -1334,11 +1344,12 @@ function bindToolSyncListener(): void {
 }
 
 function syncActiveToolFrame(): void {
+  const targetOrigin = getToolTargetOrigin();
   for (const [, iframe] of toolFrameCache.entries()) {
     try {
       iframe.contentWindow?.postMessage(
         { type: "undocy-tool-sync", lang: state.lang, theme: state.theme },
-        "*",
+        targetOrigin,
       );
     } catch {
       // Frame not yet initialized.
@@ -1363,7 +1374,7 @@ function getOrCreateToolIframe(id: ToolId): HTMLIFrameElement {
     try {
       iframe.contentWindow?.postMessage(
         { type: "undocy-tool-sync", lang: state.lang, theme: state.theme },
-        "*",
+        getToolTargetOrigin(),
       );
     } catch {
       // Ignore postMessage race before frame initializes.
@@ -3985,7 +3996,7 @@ function renderHome(hub: HubStatusPayload): HTMLElement {
                   title: state.lang === "th"
                     ? `เปิด Local Git Studio ของ ${p.slug}`
                     : `Open Local Git Studio for ${p.slug}`,
-                  "aria-label": state.lang === "th" ? `Studio ${p.slug}` : `Studio ${p.slug}`,
+                  "aria-label": `Studio ${p.slug}`,
                   onClick: (ev: Event) => {
                     ev.stopPropagation();
                     playTabClickSfx();
@@ -4042,7 +4053,7 @@ function renderHome(hub: HubStatusPayload): HTMLElement {
                 title: state.lang === "th"
                   ? (p.has_review ? `เปิดผล Deep Review ของ ${p.slug}` : `รัน Deep Review ให้ ${p.slug} ทันที`)
                   : (p.has_review ? `Open Deep Review for ${p.slug}` : `Run Deep Review on ${p.slug}`),
-                "aria-label": state.lang === "th" ? `Deep Review ${p.slug}` : `Deep Review ${p.slug}`,
+                "aria-label": `Deep Review ${p.slug}`,
                 onClick: (ev: Event) => {
                   ev.stopPropagation();
                   openProjectReview(p);
@@ -4875,13 +4886,13 @@ function openScorePopover(anchor: HTMLElement, p: ProjectSummary): void {
       h("div", { class: "sp-blend" }, [
         h("div", { class: "sp-blend-title", text: isTh ? "สูตรคะแนนรวม (50% + 50%)" : "Blended Score (50% + 50%)" }),
         h("div", { class: "sp-blend-row" }, [
-          h("span", { class: "sp-dim-label", text: isTh ? "Analyzer (50%)" : "Analyzer (50%)" }),
+          h("span", { class: "sp-dim-label", text: "Analyzer (50%)" }),
           h("span", { class: "mono sp-raw", text: `${analyzerScore}/100` }),
           h("span", { class: "mono sp-pts", text: `${(analyzerScore * 0.5).toFixed(1)} / 50` }),
         ]),
         h("div", { class: "sp-blend-row" }, [
           h("span", { class: "sp-dim-label sp-dim-with-pill" }, [
-            h("span", { text: isTh ? "Deep Review (50%)" : "Deep Review (50%)" }),
+            h("span", { text: "Deep Review (50%)" }),
             verdict ? h("span", { class: `sp-verdict mono ${verdictCls}`, text: verdict }) : null,
           ]),
           h("span", { class: "mono sp-raw", text: `${reviewScore}/100` }),
@@ -6241,11 +6252,15 @@ async function renderWiring(token: number): Promise<HTMLElement> {
     return errBox(res.error || t("status.unavailable"));
   }
 
-  const detectedLangs = [...new Set(res.nodes.map((n) => n.language).filter(Boolean))].sort();
+  const detectedLangs = [...new Set(res.nodes.map((n) => n.language).filter(Boolean))].sort(
+    (a, b) => a.localeCompare(b),
+  );
   if (!state.graphLang && !state.graphStatus && detectedLangs.length) {
     graphLangsCache.set(state.activeSlug, detectedLangs);
   }
-  const langs = [...new Set([...(graphLangsCache.get(state.activeSlug) ?? detectedLangs), ...(state.graphLang ? [state.graphLang] : [])])].sort();
+  const langs = [...new Set([...(graphLangsCache.get(state.activeSlug) ?? detectedLangs), ...(state.graphLang ? [state.graphLang] : [])])].sort(
+    (a, b) => a.localeCompare(b),
+  );
   const cycleNodeSet = new Set<string>();
   for (const ring of res.cycles || []) {
     if (Array.isArray(ring)) {

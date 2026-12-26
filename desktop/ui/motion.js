@@ -156,7 +156,7 @@ export function startAurora(canvas, options = {}) {
     frameSkip = (frameSkip + 1) % 2;
     if (frameSkip) return;
     // Compact mode paints fewer blobs so narrow panels stay cheap.
-    const active = state.perfMode === "list" ? blobs.slice(0, 2) : blobs;
+    const active = state.perfMode ? blobs.slice(0, 2) : blobs;
     const scale = width < 720 ? 0.7 : 1;
     ctx.clearRect(0, 0, width, height);
     const base = Math.max(width, height);

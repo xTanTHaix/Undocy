@@ -242,6 +242,9 @@ impl McpServer {
                     "params": {},
                 })];
             }
+            if self.ctx.manifest.is_some() {
+                return Vec::new();
+            }
             return self.scan_current_workspace();
         }
 

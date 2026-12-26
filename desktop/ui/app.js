@@ -101,7 +101,9 @@ async function boot() {
   // Periodic refresh keeps a long-lived window in sync with new analyses.
   window.setInterval(() => {
     if (document.hidden) return;
-    if (ctx.view === "home") loadProjects().then(() => render({ silent: true }));
+    if (ctx.view === "home") {
+      void loadProjects().then(() => render({ silent: true })).catch((err) => console.warn("auto-refresh failed", err));
+    }
   }, 120_000);
 }
 
@@ -172,7 +174,7 @@ function renderProjectSelect() {
       ctx.activeSlug = null;
       ctx.view = "home";
       syncNavState();
-      render();
+      void render();
     }
   };
 }
@@ -221,7 +223,7 @@ function selectProject(slug, options = {}) {
   ctx.view = options.view || (ctx.view === "home" ? "overview" : ctx.view);
   updateHash();
   syncNavState();
-  render();
+  void render();
 }
 
 function go(view, params = {}) {
@@ -233,7 +235,7 @@ function go(view, params = {}) {
   ctx.params = params;
   updateHash();
   syncNavState();
-  render();
+  void render();
   byId("content").scrollTop = 0;
 }
 
@@ -317,7 +319,7 @@ function wireChrome() {
     applyStaticI18n();
     updateHubStatus();
     syncNavState();
-    render();
+    void render();
   });
   byId("btn-refresh").addEventListener("click", () => refresh({ silent: false }));
   byId("btn-theme").addEventListener("click", toggleTheme);
@@ -359,7 +361,7 @@ function wireChrome() {
 
     if (event.key === "r" || event.key === "R") {
       event.preventDefault();
-      refresh({ silent: false });
+      void refresh({ silent: false });
       return;
     }
     if (event.key === "d" || event.key === "D") {
@@ -379,7 +381,7 @@ function wireChrome() {
     if (parsed.view && parsed.view !== ctx.view) {
       ctx.view = parsed.view;
       syncNavState();
-      render();
+      void render();
     }
   });
 
@@ -437,13 +439,17 @@ ctx.openNode = (node) => {
   const target = node?.id || node?.file;
   if (!target) return;
     if (node?.id) {
-      import("./drawer.js").then(({ openNode }) => openNode(ctx.activeSlug, node.id, ctx));
+      void import("./drawer.js")
+        .then(({ openNode }) => openNode(ctx.activeSlug, node.id, ctx))
+        .catch((err) => console.warn("openNode drawer failed", err));
       return;
     }
-    bridge.call("get_call_impact", { slug: ctx.activeSlug, target, depth: 1 }).then((res) => {
-      if (res.ok) import("./drawer.js").then(({ openNode }) => openNode(ctx.activeSlug, res.resolved, ctx));
-      else toast("Node not found", { tone: "err" });
-    });
+    void bridge.call("get_call_impact", { slug: ctx.activeSlug, target, depth: 1 })
+      .then((res) => {
+        if (res.ok) return import("./drawer.js").then(({ openNode }) => openNode(ctx.activeSlug, res.resolved, ctx));
+        toast("Node not found", { tone: "err" });
+      })
+      .catch((err) => console.warn("get_call_impact failed", err));
 };
 ctx.copyAiContext = async (slug) => {
   const res = await bridge.call("read_report", { slug, name: "AI_CONTEXT.md" });
@@ -543,7 +549,9 @@ function handleHit(item) {
     if (item.slug !== ctx.activeSlug) ctx.activeSlug = item.slug;
     if (item.node_id) {
       go("wiring");
-      import("./drawer.js").then(({ openNode }) => openNode(ctx.activeSlug, item.node_id, ctx));
+      void import("./drawer.js")
+        .then(({ openNode }) => openNode(ctx.activeSlug, item.node_id, ctx))
+        .catch((err) => console.warn("search openNode failed", err));
     } else {
       go("audit");
     }
@@ -648,7 +656,7 @@ function showShortcuts() {
     ["double-click graph", "fit to view"],
     ["?", "this list"],
   ];
-  import("./drawer.js").then(({ openRecord }) => {
+  void import("./drawer.js").then(({ openRecord }) => {
     openRecord({
       eyebrow: "keyboard",
       title: "Shortcuts",
@@ -662,7 +670,7 @@ function showShortcuts() {
         },
       ],
     });
-  });
+  }).catch((err) => console.warn("shortcuts drawer failed", err));
 }
 
 // ------------------------------------------------------------------------ misc

@@ -84,7 +84,9 @@ export async function renderWiring(ctx) {
   const graph = await loadGraph(ctx, state);
   if (!graph.ok) return errorPage(graph);
 
-  const languages = [...new Set(graph.nodes.map((node) => node.language).filter(Boolean))].sort();
+  const languages = [...new Set(graph.nodes.map((node) => node.language).filter(Boolean))].sort(
+    (a, b) => String(a).localeCompare(String(b))
+  );
   const counts = {
     total: graph.meta.total_nodes,
     shown: graph.nodes.length,

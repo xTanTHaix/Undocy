@@ -449,11 +449,12 @@ class HubApi:
         win_rel = PureWindowsPath(rel_path)
         if win_rel.is_absolute() or win_rel.drive or Path(rel_path).is_absolute():
             return {"ok": False, "error": "path_not_allowed"}
-        if ".." in rel_path.replace("\\", "/").split("/"):
+        normalized = rel_path.replace("\\", "/")
+        if ".." in normalized.split("/"):
             return {"ok": False, "error": "path_not_allowed"}
         try:
             base = Path(root).resolve()
-            candidate = (base / rel_path).resolve()
+            candidate = (base / normalized).resolve()
             inside = candidate.is_relative_to(base)
         except (OSError, ValueError):
             inside = False

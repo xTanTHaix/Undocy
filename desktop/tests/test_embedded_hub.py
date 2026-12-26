@@ -217,7 +217,7 @@ def test_real_mcp_bridge_roundtrip_and_clean_stop(tmp_path: Path):
     temp_hub = tmp_path / "isolated-hub"
     temp_hub.mkdir()
     api = HubApi(HubRoot(temp_hub, "cli", False), repo_root=REPO_ROOT)
-    bridge = McpStdioBridge(mcp_bin, temp_hub, hub_html, cwd=REPO_ROOT)
+    bridge = McpStdioBridge(mcp_bin, temp_hub, hub_html, cwd=temp_hub)
     server = make_server(api, port=0, mcp_bridge=bridge, embedded_hub_html=hub_html)
     server.start()
     child_pid: int | None = None
@@ -259,7 +259,7 @@ def test_real_mcp_bridge_roundtrip_and_clean_stop(tmp_path: Path):
         assert not _pid_alive(child_pid), f"zombie undocy-mcp pid={child_pid} survived server.stop()"
 
     # Verify ui_prefs.json persisted inside isolated hub across a fresh bridge restart.
-    restarted = McpStdioBridge(mcp_bin, temp_hub, hub_html, cwd=REPO_ROOT)
+    restarted = McpStdioBridge(mcp_bin, temp_hub, hub_html, cwd=temp_hub)
     try:
         res = restarted.call_tool("undocy_app_hub_status", {})
         sc = res["structuredContent"]

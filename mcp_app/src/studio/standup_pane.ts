@@ -40,11 +40,34 @@ function isSafeMdHref(raw: string): boolean {
 }
 
 /**
+ * Scan a Markdown link/image destination starting immediately after `(` in strict O(n) time.
+ */
+function readParenUrl(text: string, openAfterIdx: number): { url: string; endIdx: number } | null {
+  let depth = 1;
+  for (let i = openAfterIdx; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n") {
+      return null;
+    }
+    if (ch === "(") {
+      depth += 1;
+    } else if (ch === ")") {
+      depth -= 1;
+      if (depth === 0) {
+        const url = text.slice(openAfterIdx, i);
+        return url ? { url, endIdx: i + 1 } : null;
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Parse inline GFM tokens (code, links, images, bold, italic, strike, `<br>`) safely into DOM nodes.
  */
 function appendInlineMarkdown(ctx: StudioHostContext, parent: HTMLElement, text: string): void {
   const re =
-    /(`[^`]+`|!\[([^\]]*)\]\(((?:[^()\s]+|\([^)]*\))+)\)|\[([^\]]+)\]\(((?:[^()\s]+|\([^)]*\))+)\)|<br\s*\/?>|~~[^~]+~~|\*\*[^*]+\*\*|(?<!\w)__(?=\S)[^\n]*?\S__(?!\w)|\*[^*\n]+\*|(?<!\w)_(?=\S)[^\n]*?\S_(?!\w))/gi;
+    /(`[^`]+`|!\[([^\]]*)\]\(|\[([^\]]+)\]\(|<br\s*\/?>|~~[^~]+~~|\*\*[^*]+\*\*|(?<!\w)__(?=\S)[^\n]*?\S__(?!\w)|\*[^*\n]+\*|(?<!\w)_(?=\S)[^\n]*?\S_(?!\w))/gi;
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = re.exec(text)) !== null) {
@@ -57,20 +80,32 @@ function appendInlineMarkdown(ctx: StudioHostContext, parent: HTMLElement, text:
     } else if (/^<br\s*\/?>$/i.test(tok)) {
       parent.append(document.createElement("br"));
     } else if (tok.startsWith("![")) {
-      const alt = (match[2] || "image").trim();
-      parent.append(ctx.h("span", { class: "st-badge st-mono st-md-img-alt", text: `[IMG: ${alt}]` }));
+      const parsed = readParenUrl(text, re.lastIndex);
+      if (parsed) {
+        const alt = (match[2] || "image").trim();
+        parent.append(ctx.h("span", { class: "st-badge st-mono st-md-img-alt", text: `[IMG: ${alt}]` }));
+        re.lastIndex = parsed.endIdx;
+      } else {
+        parent.append(document.createTextNode(tok));
+      }
     } else if (tok.startsWith("[")) {
-      const label = match[4] ?? "";
-      const href = (match[5] ?? "").trim();
-      if (isSafeMdHref(href)) {
-        const a = ctx.h("a", {
-          class: "st-md-link",
-          href,
-          target: href.startsWith("#") ? "_self" : "_blank",
-          rel: "noopener noreferrer",
-        });
-        appendInlineMarkdown(ctx, a, label);
-        parent.append(a);
+      const parsed = readParenUrl(text, re.lastIndex);
+      if (parsed) {
+        const label = match[3] ?? "";
+        const href = parsed.url.trim();
+        if (isSafeMdHref(href)) {
+          const a = ctx.h("a", {
+            class: "st-md-link",
+            href,
+            target: href.startsWith("#") ? "_self" : "_blank",
+            rel: "noopener noreferrer",
+          });
+          appendInlineMarkdown(ctx, a, label);
+          parent.append(a);
+        } else {
+          parent.append(document.createTextNode(text.slice(match.index, parsed.endIdx)));
+        }
+        re.lastIndex = parsed.endIdx;
       } else {
         parent.append(document.createTextNode(tok));
       }

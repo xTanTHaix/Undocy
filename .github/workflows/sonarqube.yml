@@ -48,3 +48,4 @@ jobs:
             -Dsonar.organization=xtanthaix
             -Dsonar.projectKey=xTanTHaix_Undocy
             -Dsonar.rust.lcov.reportPaths=lcov.info
+            -Dsonar.exclusions=**/tests/fixtures/**,**/tests/corpus/**,mcp_app/dist/**

@@ -127,7 +127,7 @@ function parseIsoLocal(iso: string): Date | null {
 function toLocalDateKey(raw: string): string {
   const s = (raw || "").trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  if (s.includes("T") || /[zZ]|[+-]\d{2}:?\d{2}$/.test(s)) {
+  if (s.includes("T") || /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(s)) {
     const parsed = new Date(s);
     if (Number.isFinite(parsed.getTime())) return isoDateKey(parsed);
   }
