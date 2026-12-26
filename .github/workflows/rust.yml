@@ -10,13 +10,55 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  build:
-
-    runs-on: ubuntu-latest
+  test:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
 
     steps:
-    - uses: actions/checkout@v4
-    - name: Build
-      run: cargo build --verbose
-    - name: Run tests
-      run: cargo test --verbose
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build Embedded Hub UI (mcp_app)
+        working-directory: mcp_app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Check formatting (root workspace)
+        run: cargo fmt --all -- --check
+
+      - name: Build & test root workspace (5 crates)
+        run: cargo test --workspace
+
+      - name: Check formatting (undocy-review workspace)
+        working-directory: undocy-review
+        run: cargo fmt --all -- --check
+
+      - name: Build & test undocy-review workspace (23 crates)
+        working-directory: undocy-review
+        run: cargo test --workspace
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run desktop pytest & ruff check
+        run: |
+          python -m pip install --upgrade pip pytest ruff
+          python -m pytest desktop/tests -q
+          ruff check mcp_bridge.py desktop
