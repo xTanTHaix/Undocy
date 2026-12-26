@@ -190,7 +190,9 @@ pub(crate) fn run_process_bounded(
         }
     }
 
-    stop_flag.store(true, Ordering::Release);
+    // Do NOT set `stop_flag` on normal child exit: the child may exit while unread bytes
+    // remain in the OS pipe buffer, so reader threads must drain cleanly to EOF.
+    // Abort branches (overflow, timeout, wait error) already set `stop_flag`.
     let (stdout_bytes, stdout_trunc) = stdout_handle.join().unwrap_or_default();
     let (stderr_bytes, stderr_trunc) = stderr_handle.join().unwrap_or_default();
     let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);

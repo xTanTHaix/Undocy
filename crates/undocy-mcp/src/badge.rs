@@ -614,6 +614,18 @@ pub fn generate_badge_bundle(hub: &WorkspaceHub, opts: &BadgeOptions) -> Result<
             opts.slug
         ));
     }
+    let scrub_paths = {
+        let mut list = vec![original_path.clone()];
+        if let Ok(canon) = fs::canonicalize(&repo_dir) {
+            let c_str = strip_windows_verbatim(&canon)
+                .to_string_lossy()
+                .into_owned();
+            if !c_str.is_empty() && !list.contains(&c_str) {
+                list.push(c_str);
+            }
+        }
+        list
+    };
 
     let (target_dir, rel_link) = resolve_output_dir(&repo_dir, opts.output_dir.as_deref())?;
     let generated_at = rfc3339_now_utc();
@@ -627,7 +639,9 @@ pub fn generate_badge_bundle(hub: &WorkspaceHub, opts: &BadgeOptions) -> Result<
         .to_owned();
 
     // Scrub local paths and redact any secret fragments before hashing or exporting.
-    scrub_json_value(&mut verdict, &original_path);
+    for sp in &scrub_paths {
+        scrub_json_value(&mut verdict, sp);
+    }
 
     let tool_version = verdict
         .get("tool_version")
@@ -698,14 +712,22 @@ pub fn generate_badge_bundle(hub: &WorkspaceHub, opts: &BadgeOptions) -> Result<
         .map_err(|e| format!("failed serializing verdict JSON: {e}"))?;
 
     let html_bytes = if opts.include_html {
-        read_bounded_utf8(&review_dir.join("review_report.html"))
-            .map(|raw| scrub_local_paths(&raw, &original_path).into_bytes())
+        read_bounded_utf8(&review_dir.join("review_report.html")).map(|raw| {
+            let mut scrubbed = raw;
+            for sp in &scrub_paths {
+                scrubbed = scrub_local_paths(&scrubbed, sp);
+            }
+            scrubbed.into_bytes()
+        })
     } else {
         None
     };
 
     let raw_report_md = read_bounded_utf8(&review_dir.join("review_report.md")).unwrap_or_default();
-    let scrubbed_body = scrub_report_markdown(&raw_report_md, &original_path);
+    let mut scrubbed_body = scrub_report_markdown(&raw_report_md, &scrub_paths[0]);
+    for sp in &scrub_paths[1..] {
+        scrubbed_body = scrub_local_paths(&scrubbed_body, sp);
+    }
 
     // Deterministic content hash binds verdict + optional HTML + scrubbed report body.
     // Built BEFORE embedding the short digest inside REPORT.md and badge.svg so there
@@ -1119,10 +1141,7 @@ mod tests {
         .expect("write verdict");
         fs::write(
             review_dir.join("review_report.md"),
-            format!(
-                "# Old Title\n\nPath: {}/lib.py\n",
-                repo_tmp.path().to_string_lossy()
-            ),
+            format!("# Old Title\n\nPath: {}/lib.py\n", ws.meta.original_path),
         )
         .expect("write md");
         fs::write(
@@ -1166,7 +1185,7 @@ mod tests {
             assert!(out_dir.join(f).is_file(), "missing {f}");
         }
         let report_text = fs::read_to_string(out_dir.join("REPORT.md")).expect("read report");
-        assert!(!report_text.contains(&*repo_tmp.path().to_string_lossy()));
+        assert!(!report_text.contains(&ws.meta.original_path));
         assert!(report_text.contains("undocy v0.1.0"));
         assert!(!report_text.contains("# Old Title"));
         let verdict_text =

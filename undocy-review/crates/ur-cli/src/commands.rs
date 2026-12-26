@@ -16,7 +16,7 @@ use ur_export::{
 };
 use ur_fs::{atomic_write_str, is_forbidden_windows_path, read_file_bounded, strip_utf8_bom};
 use ur_poc::synthesize_poc_for_finding;
-use ur_redact::{redact_finding, redact_poc, redact_text};
+use ur_redact::{redact_finding, redact_path, redact_poc, redact_text};
 use ur_verdict::{ProveContext, check_ci_gate, prove_fix};
 
 use crate::args::{
@@ -75,7 +75,7 @@ pub fn execute_scan(args: &ScanArgs) -> Result<i32, CliError> {
         let obj = scan_summary_json(&summary, redact_cfg);
         let _ = writeln!(io::stdout(), "{}", to_json_pretty(&obj));
     } else {
-        let safe_out = redact_text(&summary.out_dir.to_string_lossy(), redact_cfg).text;
+        let safe_out = redact_path(&summary.out_dir.to_string_lossy(), redact_cfg);
         let _ = writeln!(
             io::stdout(),
             "verdict={} score={} critical={} findings={} files={} sloc={} mode={} threads={} out={safe_out}",
@@ -164,7 +164,7 @@ pub fn execute_diff(args: &DiffArgs) -> Result<i32, CliError> {
             .iter()
             .filter(|c| c.kind == DiffChangeKind::Deleted)
             .count();
-        let safe_out = redact_text(&summary.out_dir.to_string_lossy(), &cfg.redaction).text;
+        let safe_out = redact_path(&summary.out_dir.to_string_lossy(), &cfg.redaction);
         let _ = writeln!(
             io::stdout(),
             "diff added={added} modified={modified} deleted={deleted} findings={} verdict={} score={} out={safe_out}",
@@ -253,7 +253,7 @@ pub fn execute_hotspots(args: &HotspotsArgs) -> Result<i32, CliError> {
                 io::stdout(),
                 "{}. {} index={} commits={} complexity={} sloc={} churn={}",
                 idx + 1,
-                redact_text(&h.file, &cfg.redaction).text,
+                redact_path(&h.file, &cfg.redaction),
                 h.hotspot_index,
                 h.commit_frequency,
                 h.cognitive_complexity,
@@ -754,7 +754,7 @@ fn scan_summary_json(
     let written = summary
         .written_files
         .iter()
-        .map(|p| JsonValue::Str(redact_text(&p.to_string_lossy(), redact_cfg).text))
+        .map(|p| JsonValue::Str(redact_path(&p.to_string_lossy(), redact_cfg)))
         .collect();
     let mut map = BTreeMap::new();
     map.insert(
@@ -783,7 +783,7 @@ fn scan_summary_json(
     );
     map.insert(
         "log_path".to_owned(),
-        JsonValue::Str(redact_text(&summary.log_path.to_string_lossy(), redact_cfg).text),
+        JsonValue::Str(redact_path(&summary.log_path.to_string_lossy(), redact_cfg)),
     );
     map.insert(
         "mode".to_owned(),
@@ -791,7 +791,7 @@ fn scan_summary_json(
     );
     map.insert(
         "out_dir".to_owned(),
-        JsonValue::Str(redact_text(&summary.out_dir.to_string_lossy(), redact_cfg).text),
+        JsonValue::Str(redact_path(&summary.out_dir.to_string_lossy(), redact_cfg)),
     );
     map.insert(
         "repo_hash_prefix".to_owned(),
@@ -850,7 +850,7 @@ fn render_diff_json(
             );
             m.insert(
                 "path".to_owned(),
-                JsonValue::Str(redact_text(&c.path, redact_cfg).text),
+                JsonValue::Str(redact_path(&c.path, redact_cfg)),
             );
             JsonValue::Object(m)
         })
@@ -860,7 +860,7 @@ fn render_diff_json(
     map.insert("added_count".to_owned(), js_usize(added));
     map.insert(
         "base_manifest".to_owned(),
-        JsonValue::Str(redact_text(&base_manifest.to_string_lossy(), redact_cfg).text),
+        JsonValue::Str(redact_path(&base_manifest.to_string_lossy(), redact_cfg)),
     );
     map.insert("changes".to_owned(), JsonValue::Array(change_items));
     map.insert(
@@ -878,7 +878,7 @@ fn render_diff_json(
     );
     map.insert(
         "head_repo".to_owned(),
-        JsonValue::Str(redact_text(&head_repo.to_string_lossy(), redact_cfg).text),
+        JsonValue::Str(redact_path(&head_repo.to_string_lossy(), redact_cfg)),
     );
     map.insert("modified_count".to_owned(), js_usize(modified));
     map.insert(
