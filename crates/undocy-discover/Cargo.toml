@@ -1,0 +1,36 @@
+[package]
+name = "undocy-discover"
+description = "Workspace-first incremental tree-sitter discovery engine for Rust, Python, and PyO3 bridges."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+undocy-automata = { path = "../undocy-automata" }
+blake3.workspace = true
+ignore.workspace = true
+notify.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+tree-sitter.workspace = true
+tree-sitter-javascript.workspace = true
+tree-sitter-python.workspace = true
+tree-sitter-rust.workspace = true
+tree-sitter-typescript.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[[test]]
+name = "suite_discover_rust_py"
+path = "../../tests/suite_discover_rust_py.rs"
+
+[[test]]
+name = "suite_analyzer_workspace"
+path = "../../tests/suite_analyzer_workspace.rs"

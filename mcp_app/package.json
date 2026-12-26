@@ -1,0 +1,15 @@
+{
+  "name": "undocy-mcp-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-contained MCP App (SEP-1865) UI for Undocy Hub in Antigravity aux_pane and global views.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

@@ -1,0 +1,49 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/ur-core",
+    "crates/ur-fs",
+    "crates/ur-sha256",
+    "crates/ur-pool",
+    "crates/ur-lexer",
+    "crates/ur-parser-rs",
+    "crates/ur-parser-py",
+    "crates/ur-ir",
+    "crates/ur-effects",
+    "crates/ur-graph",
+    "crates/ur-taint",
+    "crates/ur-ownership",
+    "crates/ur-invariant",
+    "crates/ur-clones",
+    "crates/ur-diff",
+    "crates/ur-rules",
+    "crates/ur-dossier",
+    "crates/ur-poc",
+    "crates/ur-verdict",
+    "crates/ur-redact",
+    "crates/ur-export",
+    "crates/ur-cli",
+    "crates/ur-mcp",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

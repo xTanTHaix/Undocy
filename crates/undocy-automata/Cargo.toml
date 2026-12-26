@@ -1,0 +1,23 @@
+[package]
+name = "undocy-automata"
+description = "Pure mathematical active automata learning engine (TTT, L*, Wp-method, EFSM, product diff, anomaly hunter, synthesizer)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+
+[[test]]
+name = "suite_automata_formal"
+path = "../../tests/suite_automata_formal.rs"
+
+[[bench]]
+name = "bench_ttt_vs_lstar_queries"
+path = "../../benchmarks/bench_ttt_vs_lstar_queries.rs"
+harness = false

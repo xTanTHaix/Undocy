@@ -1,0 +1,108 @@
+# Default configuration for undocy-review v0.1.0 (Pure Rust std-only offline engine).
+
+[scoring]
+sloc_exponent = 0.85
+min_k_loc = 1.0
+approve_min_score = 85
+approve_with_notes_min_score = 70
+request_changes_min_score = 50
+
+[scoring.weights]
+security = 0.30
+correctness = 0.25
+architecture = 0.20
+complexity = 0.15
+hygiene = 0.10
+
+[scoring.lambdas]
+security = 0.055
+correctness = 0.040
+architecture = 0.035
+complexity = 0.025
+hygiene = 0.030
+
+[scoring.critical_caps]
+zero = 100
+one = 69
+two = 54
+three_or_more = 39
+
+[redaction]
+entropy_threshold = 4.2
+min_entropy_len = 20
+prefixes = ["AKIA", "ASIA", "ghp_", "gho_", "ghu_", "ghs_", "github_pat_", "sk-", "xoxb-", "xoxp-", "AIza", "-----BEGIN", "glpat-"]
+
+[clones]
+k_gram = 5
+winnow_window = 4
+num_hashes = 64
+num_bands = 16
+min_similarity = 0.85
+
+[limits]
+max_nesting_depth = 10000
+max_file_bytes = 67108864
+max_widening_iters = 3
+max_effect_iters = 16
+max_html_bytes = 153600
+max_diff_files = 5000
+
+[layers]
+order = ["domain", "application", "service", "infra", "cli", "mcp"]
+forbid = ["domain -> infra", "domain -> cli", "domain -> mcp", "application -> cli", "application -> mcp"]
+
+[[patterns]]
+id = "PAT-PY-EVAL"
+pillar = "security"
+severity = "critical"
+language = "python"
+pattern = "eval($VAR)"
+message = "Dynamic eval() executes arbitrary code; replace with ast.literal_eval or explicit dispatch."
+
+[[patterns]]
+id = "PAT-PY-EXEC"
+pillar = "security"
+severity = "critical"
+language = "python"
+pattern = "exec($VAR)"
+message = "Dynamic exec() executes arbitrary code and bypasses static verification."
+
+[[patterns]]
+id = "PAT-PY-PICKLE"
+pillar = "security"
+severity = "high"
+language = "python"
+pattern = "pickle.loads($VAR)"
+message = "Untrusted pickle.loads() enables arbitrary code execution during deserialization."
+
+[[patterns]]
+id = "PAT-PY-SHELL-TRUE"
+pillar = "security"
+severity = "high"
+language = "python"
+pattern = "subprocess.run(..., shell = True ...)"
+message = "subprocess.run(..., shell=True) invokes a shell and risks command injection; pass explicit argv list with shell=False."
+
+[[patterns]]
+id = "PAT-RS-MEM-TRANSMUTE"
+pillar = "correctness"
+severity = "high"
+language = "rust"
+pattern = "transmute($VAR)"
+message = "std::mem::transmute bypasses type safety invariants; prefer safe conversions."
+
+[[patterns]]
+id = "PAT-RS-UNWRAP"
+pillar = "hygiene"
+severity = "medium"
+language = "rust"
+pattern = "unwrap()"
+message = "Bare .unwrap() can panic in production; propagate Result/Option or document invariant with .expect()."
+
+[[patterns]]
+id = "PAT-RS-TODO"
+pillar = "hygiene"
+severity = "medium"
+language = "rust"
+pattern = "todo!($MSG)"
+message = "Unfinished todo!() macro panics at runtime."

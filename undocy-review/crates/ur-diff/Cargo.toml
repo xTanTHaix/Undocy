@@ -1,0 +1,16 @@
+[package]
+name = "ur-diff"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ur-core = { path = "../ur-core" }
+ur-sha256 = { path = "../ur-sha256" }
+ur-fs = { path = "../ur-fs" }
+ur-redact = { path = "../ur-redact" }

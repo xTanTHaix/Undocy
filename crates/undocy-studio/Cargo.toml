@@ -1,0 +1,21 @@
+[package]
+name = "undocy-studio"
+description = "Offline local Git, diff, local PR, standup journal, secret-history scanner, and safe command runner for Undocy Studio."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+undocy-discover = { path = "../undocy-discover" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+blake3.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

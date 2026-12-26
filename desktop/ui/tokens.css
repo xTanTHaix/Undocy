@@ -1,0 +1,183 @@
+/* =============================================================================
+   UNDOCY HUB — DESIGN TOKENS
+   Craft lineage: Itan-make-ui (colorway triads, registered angle properties,
+   spring motion curves, fluid geometry). Reworked for a dense data shell:
+   animation budget is lower here than a single-component stage.
+
+   No external fonts. No external anything.
+   ============================================================================= */
+
+:root {
+  color-scheme: dark;
+
+  /* --- surface ------------------------------------------------------------ */
+  --bg-void: #04060a;
+  --bg-deep: #070b12;
+  --bg-surface: rgba(12, 18, 28, 0.72);
+  --bg-raised: rgba(18, 26, 40, 0.86);
+  --bg-sunken: rgba(4, 6, 10, 0.55);
+
+  --text-primary: #f6f8fd;
+  --text-secondary: rgba(228, 234, 248, 0.70);
+  --text-muted: rgba(228, 234, 248, 0.42);
+  --text-faint: rgba(228, 234, 248, 0.22);
+
+  --focus-ring: #9ad8ff;
+
+  /* --- semantic ----------------------------------------------------------- */
+  --ok: #34d399;
+  --ok-rgb: 52, 211, 153;
+  --warn: #fbbf24;
+  --warn-rgb: 251, 191, 36;
+  --err: #f87171;
+  --err-rgb: 248, 113, 113;
+  --info: #60a5fa;
+  --info-rgb: 96, 165, 250;
+  /* --- colorway: undocy cyan (default) ------------------------------------ */
+  --c1: #06b6d4;
+  --c2: #22d3ee;
+  --c3: #a5f3fc;
+  --c1-rgb: 6, 182, 212;
+  --c2-rgb: 34, 211, 238;
+  --c3-rgb: 165, 243, 252;
+
+  /* --- typography --------------------------------------------------------- */
+  --font-ui: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", ui-monospace, "SF Mono", monospace;
+
+  --fs-micro: 10px;
+  --fs-tiny: 11px;
+  --fs-small: 12px;
+  --fs-body: 13px;
+  --fs-lead: 15px;
+  --fs-title: 18px;
+  --fs-display: clamp(20px, 1.4vw + 14px, 26px);
+
+  /* --- motion ------------------------------------------------------------- */
+  --ease-spring: linear(
+    0, 0.014 0.8%, 0.058 1.6%, 0.24 3.4%, 0.91 7.8%,
+    1.11 10%, 1.16 12%, 1.11 14.5%, 1.01 19.5%, 0.98 23%, 1.005 34%, 1
+  );
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 380ms;
+
+  /* --- fluid geometry ----------------------------------------------------- */
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --rim-pad: 1.4px;
+
+  --gap-xs: 4px;
+  --gap-sm: 8px;
+  --gap: 12px;
+  --gap-lg: 18px;
+  --gap-xl: 26px;
+
+  --sidebar-w: 264px;
+  --rail-w: 76px;
+  --header-h: 58px;
+  --content-max: 1560px;
+
+  --bloom: 0.85;
+
+  /* --- shadows ------------------------------------------------------------ */
+  --shadow-sm: 0 1px 2px rgba(2, 6, 12, 0.5);
+  --shadow: 0 12px 32px -12px rgba(2, 6, 14, 0.75);
+  --shadow-lg: 0 28px 68px -28px rgba(2, 6, 16, 0.9);
+}
+
+/* --- colorways ------------------------------------------------------------ */
+
+[data-colorway="spectral"] {
+  --c1: #be8aff; --c2: #ff80c8; --c3: #ecd6ff;
+  --c1-rgb: 190, 138, 255; --c2-rgb: 255, 128, 200; --c3-rgb: 236, 214, 255;
+}
+
+[data-colorway="jade"] {
+  --c1: #34d399; --c2: #2dd4bf; --c3: #a7f3d0;
+  --c1-rgb: 52, 211, 153; --c2-rgb: 45, 212, 191; --c3-rgb: 167, 243, 208;
+}
+
+[data-colorway="amber"] {
+  --c1: #fbbf24; --c2: #fb923c; --c3: #ffe08a;
+  --c1-rgb: 251, 191, 36; --c2-rgb: 251, 146, 60; --c3-rgb: 255, 224, 138;
+}
+
+/* --- light scheme --------------------------------------------------------- */
+
+[data-scheme="light"] {
+  color-scheme: light;
+
+  --bg-void: #eef2f8;
+  --bg-deep: #f7f9fd;
+  --bg-surface: rgba(255, 255, 255, 0.78);
+  --bg-raised: rgba(255, 255, 255, 0.92);
+  --bg-sunken: rgba(226, 232, 244, 0.6);
+
+  --text-primary: #0d1526;
+  --text-secondary: rgba(20, 32, 54, 0.72);
+  --text-muted: rgba(20, 32, 54, 0.48);
+  --text-faint: rgba(20, 32, 54, 0.26);
+
+  --focus-ring: #0369a1;
+
+  --shadow-sm: 0 1px 2px rgba(15, 30, 56, 0.10);
+  --shadow: 0 12px 30px -14px rgba(15, 30, 56, 0.28);
+  --shadow-lg: 0 26px 60px -30px rgba(15, 30, 56, 0.34);
+
+  /* Accent text must darken on paper-thin surfaces to stay legible. */
+  --c2: #0e7490;
+  --c3: #155e75;
+}
+
+[data-scheme="light"][data-colorway="spectral"] {
+  --c2: #7c3aed;
+  --c3: #5b21b6;
+}
+
+[data-scheme="light"][data-colorway="jade"] {
+  --c2: #047857;
+  --c3: #065f46;
+}
+
+[data-scheme="light"][data-colorway="amber"] {
+  --c2: #b45309;
+  --c3: #92400e;
+}
+
+/* --- registered properties (animatable angles) ---------------------------- */
+
+@property --rim-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@property --bloom {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.85;
+}
+
+@property --mx {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+
+@property --my {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+
+/* Fallback for engines without linear() spring timing. */
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
