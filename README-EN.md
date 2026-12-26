@@ -583,6 +583,12 @@ Copy and paste either prompt into your AI Agent for automated installation (supp
 
 > Full guide: [`INSTALL-ANTIGRAVITY.md`](INSTALL-ANTIGRAVITY.md)
 
+<p align="center">
+  <img src="assets/readme/antigravity-sidepane-radar.png" alt="Undocy Hub running inside Google Antigravity side pane" width="840" />
+  <br />
+  <sub><em>Live view: <strong>Undocy Hub (DOCy Code Radar)</strong> running natively inside the Google Antigravity side pane</em></sub>
+</p>
+
 ```text
 Please install Undocy 0.1.0b (Pure MCP-Only, 23 model-visible / 62 total tools, Embedded Hub + Local Git Studio) as a Google Antigravity plugin following INSTALL-ANTIGRAVITY.md from https://github.com/xTanTHaix/Undocy
 1. Check OS (Windows 11 x64 or Linux x86_64), Python 3.12+, and the undocy-mcp binary (build from source with Rust >= 1.88 if missing).
@@ -735,7 +741,7 @@ Try these right after installation:
 | **`undocy-review` (23 crates, 0 external deps)** | `fmt` `0` · `clippy -D warnings` `0` · **`320 passed; 0 failed`** · self-scan: **`APPROVE_WITH_NOTES · 77/100 · critical=0`**, non-test `INV-IDX-001 = 0`, non-test `SEC-SECRET-001 = 0` (`golden_tp.rs:47` still caught) |
 | **Desktop Wrapper (`desktop/tests/`)** | Unified Embedded Hub mode (`--legacy-ui` fallback) · `python -m pytest` **`187 passed`** · `ruff check mcp_bridge.py desktop` **100% clean** · `--selftest` read-only exit `0` |
 | **i18n (`en.json ↔ th.json`)** | **`580/580` keys** (`22` sections, incl. `396` Studio keys, `0` missing, `0` `{placeholder}` mismatch) · `DOCy Code Radar` embedded `I18N`: **`70/70`** |
-| **Embedded Hub Bundle (`hub.html`)** | **`2,896,218` bytes (`2.76 MiB`)** · embedded inside both Windows & Linux `undocy-mcp` release builds |
+| **Embedded Hub Bundle (`hub.html`)** | **`2,896,799` bytes (`2.76 MiB`)** · embedded inside both Windows & Linux `undocy-mcp` release builds |
 | **Linux x86_64 Release (`rust:bookworm` / `rustc 1.100.1`)** | `target-linux/release/undocy-mcp` (`18.84 MB`) · `ur-cli` (`3.63 MB`) · `ur-mcp` (`1.03 MB`) · Zero-CLI exit `2` (`0` B stdout) · Handshake `0.02s`: **`62` tools (`23` model-visible / `39` app-only)** |
 
 </details>
@@ -745,19 +751,19 @@ Try these right after installation:
 ## Codebase Breakdown (v0.1.0)
 
 <details>
-<summary><strong>View Language & Pure SLOC Stats (v0.1.0 — 286 files / 163,173 SLOC)</strong></summary>
+<summary><strong>View Language & Pure SLOC Stats (v0.1.0 — 286 files / 163,230 SLOC)</strong></summary>
 
 | Language | Files | Pure SLOC | Share |
 | :--- | ---: | ---: | ---: |
-| Rust | 193 | 116,155 | 71.2% |
-| TypeScript | 21 | 20,747 | 12.7% |
-| CSS / SCSS | 7 | 11,737 | 7.2% |
-| Python | 38 | 6,856 | 4.2% |
-| JavaScript | 21 | 4,548 | 2.8% |
+| Rust | 193 | 116,158 | 71.2% |
+| TypeScript | 21 | 20,792 | 12.7% |
+| CSS / SCSS | 7 | 11,735 | 7.2% |
+| Python | 38 | 6,857 | 4.2% |
+| JavaScript | 21 | 4,558 | 2.8% |
 | HTML | 3 | 2,986 | 1.8% |
 | Shell | 2 | 136 | 0.1% |
 | React TSX | 1 | 8 | 0.0% |
-| **Total (v0.1.0)** | **286** | **163,173** | **100.0%** |
+| **Total (v0.1.0)** | **286** | **163,230** | **100.0%** |
 
 </details>
 
