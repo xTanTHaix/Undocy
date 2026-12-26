@@ -39,6 +39,14 @@ def app_version(repo_root: Path | None = None) -> str:
         version = _read_workspace_version(repo_root)
         if version:
             return version
+        ver_file = repo_root / "VERSION"
+        if ver_file.is_file():
+            try:
+                raw = ver_file.read_text(encoding="utf-8", errors="replace").strip()
+                if raw:
+                    return raw
+            except OSError:
+                pass
     # Fallback: walk up from this file until Cargo.toml with [workspace.package].
     here = Path(__file__).resolve()
     for parent in here.parents:

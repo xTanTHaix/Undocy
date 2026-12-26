@@ -59,8 +59,13 @@ def find_mcp_binary(repo_root: Path | None = None) -> Path | None:
     if repo_root is None:
         return None
     exe_name = "undocy-mcp.exe" if sys.platform == "win32" else "undocy-mcp"
-    for profile in ("release", "debug"):
-        candidate = repo_root / "target" / profile / exe_name
+    candidates = [
+        repo_root / "target" / "release" / exe_name,
+        repo_root / "target" / "debug" / exe_name,
+        repo_root / "bin" / exe_name,
+        repo_root / exe_name,
+    ]
+    for candidate in candidates:
         if candidate.is_file():
             return candidate.resolve()
     return None
@@ -76,9 +81,14 @@ def find_embedded_hub_html(repo_root: Path | None = None) -> Path | None:
 
     if repo_root is None:
         return None
-    candidate = repo_root / "mcp_app" / "dist" / "hub.html"
-    if candidate.is_file():
-        return candidate.resolve()
+    candidates = [
+        repo_root / "mcp_app" / "dist" / "hub.html",
+        repo_root / "hub.html",
+        repo_root / "_internal" / "hub.html",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate.resolve()
     return None
 
 
@@ -280,6 +290,15 @@ class McpStdioBridge:
         env[WORKSPACE_HOME_ENV] = str(self.hub_dir)
         if self.hub_html is not None:
             env[APP_HTML_ENV] = str(self.hub_html)
+        # Auto-wire sibling undocy-review binaries when packaged beside undocy-mcp.
+        exe_dir = self.exe_path.parent
+        ext = ".exe" if sys.platform == "win32" else ""
+        review_bin = exe_dir / f"undocy-review{ext}"
+        review_mcp_bin = exe_dir / f"undocy-review-mcp{ext}"
+        if "UNDOCY_REVIEW_BIN" not in env and review_bin.is_file():
+            env["UNDOCY_REVIEW_BIN"] = str(review_bin)
+        if "UNDOCY_REVIEW_MCP_BIN" not in env and review_mcp_bin.is_file():
+            env["UNDOCY_REVIEW_MCP_BIN"] = str(review_mcp_bin)
         env.setdefault("NO_COLOR", "1")
 
         kwargs: dict[str, Any] = {}

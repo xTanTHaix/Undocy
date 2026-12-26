@@ -23,6 +23,7 @@ import logging
 import mimetypes
 import re
 import secrets
+import sys
 import threading
 import webbrowser
 from collections.abc import Callable
@@ -37,8 +38,19 @@ from .api import HubApi, safe_call
 from .mcp_client import McpBridgeError, McpStdioBridge, is_allowed_app_tool
 from .reports import resolve_asset
 
-UI_DIR = Path(__file__).resolve().parent.parent / "ui"
-I18N_DIR = Path(__file__).resolve().parent.parent.parent / "i18n"
+
+def _resolve_resource_dir(name: str, source_path: Path) -> Path:
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        for base in (exe_dir, Path(getattr(sys, "_MEIPASS", exe_dir))):
+            candidate = base / name
+            if candidate.is_dir():
+                return candidate
+    return source_path
+
+
+UI_DIR = _resolve_resource_dir("ui", Path(__file__).resolve().parent.parent / "ui")
+I18N_DIR = _resolve_resource_dir("i18n", Path(__file__).resolve().parent.parent.parent / "i18n")
 ALLOWED_LOCALES = frozenset({"en", "th"})
 _LOGGER = logging.getLogger(__name__)
 

@@ -11,6 +11,7 @@ Resolution order (mirrors ``crates/undocy-discover/src/workspace_hub.rs``):
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -114,9 +115,10 @@ def resolve_hub_root(
             return HubRoot(path.resolve(), SOURCE_ENV, False)
         return _temp_hub(read_only=read_only)
 
-    candidate = install_root(app_file) / "workspaces"
-    if _is_usable_dir(candidate, read_only=read_only):
-        return HubRoot(candidate.resolve(), SOURCE_INSTALL, False)
+    if not getattr(sys, "frozen", False):
+        candidate = install_root(app_file) / "workspaces"
+        if _is_usable_dir(candidate, read_only=read_only):
+            return HubRoot(candidate.resolve(), SOURCE_INSTALL, False)
 
     home = default_home_hub_dir()
     if home is not None and _is_usable_dir(home, read_only=read_only):

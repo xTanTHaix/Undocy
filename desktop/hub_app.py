@@ -16,11 +16,37 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
-if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+_IS_FROZEN = bool(getattr(sys, "frozen", False))
+
+
+def _ensure_headless_streams() -> None:
+    """Redirect NoneType stdout/stderr in PyInstaller --noconsole builds to a log file."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Undocy" / "logs"
+    try:
+        base.mkdir(parents=True, exist_ok=True)
+        log_path = base / "desktop.log"
+        stream = open(log_path, "a", encoding="utf-8", buffering=1)  # noqa: SIM115
+    except OSError:
+        stream = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115
+    if sys.stdout is None:
+        sys.stdout = stream
+    if sys.stderr is None:
+        sys.stderr = stream
+
+
+if _IS_FROZEN:
+    _ensure_headless_streams()
+    REPO_ROOT = Path(sys.executable).resolve().parent
+else:
+    if __package__ in (None, ""):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+    REPO_ROOT = Path(__file__).resolve().parent.parent
 
 from undocy_hub.api import HubApi
 from undocy_hub.hub_paths import resolve_hub_root
@@ -31,8 +57,6 @@ from undocy_hub.mcp_client import (
 )
 from undocy_hub.redact import REDACTED
 from undocy_hub.server import make_server
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def build_api(args: argparse.Namespace, *, read_only: bool = False) -> HubApi:
@@ -93,11 +117,18 @@ def cmd_gui(args: argparse.Namespace) -> int:
         mcp_bin = find_mcp_binary(REPO_ROOT)
         hub_html = find_embedded_hub_html(REPO_ROOT)
         if mcp_bin is not None and hub_html is not None:
+            # Keep undocy-mcp's cwd on an empty folder so startup never blocks scanning
+            # the install directory or source repo before the user picks a project.
+            idle_cwd = Path(os.environ.get("LOCALAPPDATA") or api.hub.path) / "Undocy" / "hub-cwd"
+            try:
+                idle_cwd.mkdir(parents=True, exist_ok=True)
+            except OSError:
+                idle_cwd = REPO_ROOT
             mcp_bridge = McpStdioBridge(
                 mcp_bin,
                 api.hub.path,
                 hub_html,
-                cwd=REPO_ROOT,
+                cwd=idle_cwd,
                 client_version=api.version,
             )
             embedded_hub_html = hub_html
