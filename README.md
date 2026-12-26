@@ -31,8 +31,8 @@
 <br />
 
 **[🤖 ติดตั้งด้วย AI Agent (ก๊อปข้อความวาง)](#ติดตั้งด้วย-ai-agent-one-shot-prompt)** &nbsp;•&nbsp;
-**[🛠️ ติดตั้งแบบ Manual & Build](#ติดตั้งแบบ-manual-companion-skill--build-จากซอร์ส)** &nbsp;•&nbsp;
-**[📦 62 MCP Tools](#รายการเครื่องมือ-mcp--resources)** &nbsp;•&nbsp;
+**[🛠️ ติดตั้งแบบ Manual & Build](#-ติดตั้งแบบ-manual-companion-skill--build-จากซอร์ส)** &nbsp;•&nbsp;
+**[📦 62 MCP Tools](#-รายการเครื่องมือ-mcp--resources)** &nbsp;•&nbsp;
 **[INSTALL-ANTIGRAVITY.md](INSTALL-ANTIGRAVITY.md)** &nbsp;•&nbsp;
 **[INSTALL-MCP.md](INSTALL-MCP.md)**
 
@@ -50,25 +50,25 @@
 ## <img src="assets/readme/toc-dog-magnifier-shield.png" alt="" width="56" align="absmiddle" /> สารบัญ
 
 - [ทำไมต้อง Undocy?](#ทำไมต้อง-undocy)
-- [ไฮไลต์เด่นที่ครบจบในแอปเดียว](#ไฮไลต์เด่นที่ครบจบในแอปเดียว)
+- [ไฮไลต์เด่นที่ครบจบในแอปเดียว](#-ไฮไลต์เด่นที่ครบจบในแอปเดียว)
 - [ทัวร์หน้าจอจริง (Dark / Light & Animated GIF)](#ทัวร์หน้าจอจริง-dark--light--animated-gif)
   - [1. หน้าแรก (Home Hub) & ระบบ Static Save](#1-หน้าแรก-home-hub--ระบบ-static-save)
   - [2. แถบนำทาง, ธีม Dot-Matrix, เครื่องเล่นเพลง & DOCy Code Radar](#2-แถบนำทาง-ธีม-dot-matrix-เครื่องเล่นเพลง--docy-code-radar)
-  - [3. ภาพรวมสุขภาพโค้ด (Overview Option A3 & Polar Rose)](#3-ภาพรวมสุขภาพโค้ด-overview-option-a3--polar-rose)
+  - [3. ภาพรวมสุขภาพโค้ด (Overview Option A3 & Polar Rose)](#-3-ภาพรวมสุขภาพโค้ด-overview-option-a3--polar-rose)
   - [4. ผังวงจรเชื่อมโยง (Trunk-Bus Circuit & Conduit Module Map)](#4-ผังวงจรเชื่อมโยง-trunk-bus-circuit--conduit-module-map)
-  - [5. ตรวจสอบคุณภาพ (Audit 10 มิติ) & โครงสร้างข้อมูล (Contracts)](#5-ตรวจสอบคุณภาพ-audit-10-มิติ--โครงสร้างข้อมูล-contracts)
+  - [5. ตรวจสอบคุณภาพ (Audit 10 มิติ) & โครงสร้างข้อมูล (Contracts)](#-5-ตรวจสอบคุณภาพ-audit-10-มิติ--โครงสร้างข้อมูล-contracts)
   - [6. รายงาน, Analysis Logs & รีวิวเชิงลึก (Deep Code Review)](#6-รายงาน-analysis-logs--รีวิวเชิงลึก-deep-code-review)
-  - [7. Local Git Studio (Activity, Commits, Diff, Local PRs & Runner)](#7-local-git-studio-activity-commits-diff-local-prs--runner)
+  - [7. Local Git Studio (Activity, Commits, Diff, Local PRs & Runner)](#-7-local-git-studio-activity-commits-diff-local-prs--runner)
   - [8. บันทึกงาน (GFM Journal) & File Explorer (Edit / Gutter / Undo / Image Preview)](#8-บันทึกงาน-gfm-journal--file-explorer-edit--gutter--undo--image-preview)
-- [สถาปัตยกรรมระบบ & เอนจิน Zero-Dependency](#สถาปัตยกรรมระบบ--เอนจิน-zero-dependency)
-- [รายการเครื่องมือ MCP & Resources](#รายการเครื่องมือ-mcp--resources)
+- [สถาปัตยกรรมระบบ & เอนจิน Zero-Dependency](#-สถาปัตยกรรมระบบ--เอนจิน-zero-dependency)
+- [รายการเครื่องมือ MCP & Resources](#-รายการเครื่องมือ-mcp--resources)
 - [ติดตั้งด้วย AI Agent (One-Shot Prompt)](#ติดตั้งด้วย-ai-agent-one-shot-prompt)
-- [ติดตั้งแบบ Manual, Companion Skill & Build จากซอร์ส](#ติดตั้งแบบ-manual-companion-skill--build-จากซอร์ส)
+- [ติดตั้งแบบ Manual, Companion Skill & Build จากซอร์ส](#-ติดตั้งแบบ-manual-companion-skill--build-จากซอร์ส)
 - [ตัวอย่างคำสั่งใช้งานจริง (Suggested Prompts)](#ตัวอย่างคำสั่งใช้งานจริง-suggested-prompts)
-- [ผลทดสอบที่ยืนยันแล้ว (v0.1.0)](#ผลทดสอบที่ยืนยันแล้ว-v010)
+- [ผลทดสอบที่ยืนยันแล้ว (v0.1.0)](#-ผลทดสอบที่ยืนยันแล้ว-v010)
 - [ขนาดโค้ดเบส (Codebase Breakdown · v0.1.0)](#ขนาดโค้ดเบส-codebase-breakdown--v010)
-- [ข้อจำกัดที่ทราบ (Known Limitations)](#ข้อจำกัดที่ทราบ-known-limitations)
-- [การมีส่วนร่วม, สนับสนุน & ใบอนุญาต](#การมีส่วนร่วม-สนับสนุน--ใบอนุญาต)
+- [ข้อจำกัดที่ทราบ (Known Limitations)](#-ข้อจำกัดที่ทราบ-known-limitations)
+- [การมีส่วนร่วม, สนับสนุน & ใบอนุญาต](#-การมีส่วนร่วม-สนับสนุน--ใบอนุญาต)
 
 ---
 

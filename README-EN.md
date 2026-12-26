@@ -31,8 +31,8 @@
 <br />
 
 **[🤖 Install with AI Agent (Copy & Paste)](#install-with-ai-agent-one-shot-prompt)** &nbsp;•&nbsp;
-**[🛠️ Manual Install & Build](#manual-installation-companion-skill--building-from-source)** &nbsp;•&nbsp;
-**[📦 62 MCP Tools](#mcp-tools--resources)** &nbsp;•&nbsp;
+**[🛠️ Manual Install & Build](#-manual-installation-companion-skill--building-from-source)** &nbsp;•&nbsp;
+**[📦 62 MCP Tools](#-mcp-tools--resources)** &nbsp;•&nbsp;
 **[INSTALL-ANTIGRAVITY.md](INSTALL-ANTIGRAVITY.md)** &nbsp;•&nbsp;
 **[INSTALL-MCP.md](INSTALL-MCP.md)**
 
@@ -50,25 +50,25 @@
 ## <img src="assets/readme/toc-dog-magnifier-shield.png" alt="" width="56" align="absmiddle" /> Table of Contents
 
 - [Why Undocy?](#why-undocy)
-- [Highlights All in One App](#highlights-all-in-one-app)
+- [Highlights All in One App](#-highlights-all-in-one-app)
 - [Real Screenshots Tour (Dark / Light & Animated GIFs)](#real-screenshots-tour-dark--light--animated-gifs)
   - [1. Home Hub & Static Save](#1-home-hub--static-save)
   - [2. Navigation Bar, Dot-Matrix Theme, Music Deck & DOCy Code Radar](#2-navigation-bar-dot-matrix-theme-music-deck--docy-code-radar)
-  - [3. Code Health Overview (Option A3 & Polar Rose)](#3-code-health-overview-option-a3--polar-rose)
+  - [3. Code Health Overview (Option A3 & Polar Rose)](#-3-code-health-overview-option-a3--polar-rose)
   - [4. Wiring Graph (Trunk-Bus Circuit & Conduit Module Map)](#4-wiring-graph-trunk-bus-circuit--conduit-module-map)
-  - [5. Quality Audit (10 Categories) & Contracts](#5-quality-audit-10-categories--contracts)
+  - [5. Quality Audit (10 Categories) & Contracts](#-5-quality-audit-10-categories--contracts)
   - [6. Reports, Analysis Logs & Deep Code Review](#6-reports-analysis-logs--deep-code-review)
-  - [7. Local Git Studio (Activity, Commits, Diff, Local PRs & Runner)](#7-local-git-studio-activity-commits-diff-local-prs--runner)
+  - [7. Local Git Studio (Activity, Commits, Diff, Local PRs & Runner)](#-7-local-git-studio-activity-commits-diff-local-prs--runner)
   - [8. Journal (GFM) & File Explorer (Edit / Gutter / Undo / Image Preview)](#8-journal-gfm--file-explorer-edit--gutter--undo--image-preview)
-- [System Architecture & Zero-Dependency Engine](#system-architecture--zero-dependency-engine)
-- [MCP Tools & Resources](#mcp-tools--resources)
+- [System Architecture & Zero-Dependency Engine](#-system-architecture--zero-dependency-engine)
+- [MCP Tools & Resources](#-mcp-tools--resources)
 - [Install with AI Agent (One-Shot Prompt)](#install-with-ai-agent-one-shot-prompt)
-- [Manual Installation, Companion Skill & Building from Source](#manual-installation-companion-skill--building-from-source)
+- [Manual Installation, Companion Skill & Building from Source](#-manual-installation-companion-skill--building-from-source)
 - [Suggested Prompts](#suggested-prompts)
-- [Verified Test Results (v0.1.0)](#verified-test-results-v010)
+- [Verified Test Results (v0.1.0)](#-verified-test-results-v010)
 - [Codebase Breakdown (v0.1.0)](#codebase-breakdown-v010)
-- [Known Limitations](#known-limitations)
-- [Contributing, Support & License](#contributing-support--license)
+- [Known Limitations](#-known-limitations)
+- [Contributing, Support & License](#-contributing-support--license)
 
 ---
 
