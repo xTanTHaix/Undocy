@@ -31,16 +31,16 @@ use undocy_harness::{
 
 use crate::badge::{BadgeOptions, BadgeScoreSource, BadgeStyle, generate_badge_bundle};
 use crate::mcp_app::{
-    app_add_project, app_delete_project, app_pick_folder, app_project_data, app_read_logs,
-    app_read_report, app_review_data, app_run_review, app_save_prefs, app_studio_cache_clear,
-    app_studio_cache_info, app_studio_commits, app_studio_day_commits, app_studio_diff,
-    app_studio_fs_history, app_studio_fs_read, app_studio_fs_tree, app_studio_fs_write,
-    app_studio_git_branch_create, app_studio_git_branch_switch, app_studio_git_commit,
-    app_studio_git_init, app_studio_git_stage, app_studio_overview, app_studio_pr_attach_review,
-    app_studio_pr_comment, app_studio_pr_create, app_studio_pr_list, app_studio_pr_resolve_comment,
-    app_studio_pr_transition, app_studio_run_cmd, app_studio_run_history, app_studio_secret_scan,
-    app_studio_standup, app_studio_venv_delete, app_studio_venv_setup, app_studio_venv_status,
-    hub_status_payload,
+    ScannedContextUpdate, app_add_project_with_ctx, app_delete_project, app_pick_folder,
+    app_project_data, app_read_logs, app_read_report, app_rescan_project_with_ctx, app_review_data,
+    app_run_review, app_save_prefs, app_studio_cache_clear, app_studio_cache_info,
+    app_studio_commits, app_studio_day_commits, app_studio_diff, app_studio_fs_history,
+    app_studio_fs_read, app_studio_fs_tree, app_studio_fs_write, app_studio_git_branch_create,
+    app_studio_git_branch_switch, app_studio_git_commit, app_studio_git_init, app_studio_git_stage,
+    app_studio_overview, app_studio_pr_attach_review, app_studio_pr_comment, app_studio_pr_create,
+    app_studio_pr_list, app_studio_pr_resolve_comment, app_studio_pr_transition,
+    app_studio_run_cmd, app_studio_run_history, app_studio_secret_scan, app_studio_standup,
+    app_studio_venv_delete, app_studio_venv_setup, app_studio_venv_status, hub_status_payload,
 };
 use crate::resources::{CONTRACTS_URI, HEALTH_URI, MANIFEST_URI, SubscriptionManager, WIRING_URI};
 use crate::schemas::{
@@ -82,6 +82,8 @@ pub struct EngineContext {
     pub last_ir: Option<ProjectGraphIR>,
     pub sessions: SessionStore,
     pub subscriptions: SubscriptionManager,
+    /// When set, the current MCP root was classified as non-project (`BUG-003`) and Turn-0 auto-scan was skipped.
+    pub auto_root_skip_reason: Option<&'static str>,
 }
 
 impl EngineContext {
@@ -101,9 +103,59 @@ impl EngineContext {
         self.record_scan_outputs_with_event(m, "scan_incremental", "watcher")
     }
 
-    /// Persist manifest, `ProjectGraphIR`, hub `INDEX.md`, and per-repo log entry.
+    /// Persist manifest, `ProjectGraphIR`, hub `INDEX.md`, and per-repo log entry for explicit tool scans.
     pub fn record_scan_outputs(&mut self, manifest: ArchaeologyManifest) -> Vec<Value> {
         self.record_scan_outputs_with_event(manifest, "scan_completed", "undocy_workspace_manifest")
+    }
+
+    /// Persist Turn-0 auto-scan outputs under distinct `turn0_auto_scan` event/tool names (`BUG-003`).
+    pub fn record_turn0_scan_outputs(&mut self, manifest: ArchaeologyManifest) -> Vec<Value> {
+        self.record_scan_outputs_with_event(manifest, "turn0_auto_scan", "turn0_auto_scan")
+    }
+
+    /// Synchronize live `EngineContext` state and re-arm the watcher when a UI add/refresh targets the bound repo.
+    fn sync_active_context_after_scan(&mut self, update: Option<ScannedContextUpdate>) {
+        let Some(upd) = update else {
+            return;
+        };
+        let active_key = self.workspace_root.to_string_lossy().replace('\\', "/");
+        let target_key = upd.ws.meta.original_path.replace('\\', "/");
+        let matches = self.project_ws.slug == upd.ws.slug
+            || if cfg!(windows) {
+                active_key.eq_ignore_ascii_case(&target_key)
+            } else {
+                active_key == target_key
+            };
+        if !matches {
+            return;
+        }
+        let root_path = PathBuf::from(&upd.ws.meta.original_path);
+        let prev_source = self.scanner_root_source();
+        self.project_ws = upd.ws;
+        self.sessions = SessionStore::new_in_dir(self.project_ws.cache_dir.clone());
+        self.manifest = Some(upd.manifest);
+        self.last_ir = upd.ir;
+        self.auto_root_skip_reason = None;
+        if let Ok(mut scanner) = WorkspaceScanner::new(root_path.clone(), prev_source) {
+            scanner.set_hub_identity(
+                self.project_ws.slug.clone(),
+                self.project_ws
+                    .project_dir
+                    .to_string_lossy()
+                    .replace('\\', "/"),
+                self.hub.is_fallback(),
+            );
+            self.scanner = scanner;
+        }
+        if self.watcher.is_none() && root_path.is_dir() {
+            self.watcher = WorkspaceWatcher::start(&root_path).ok();
+        }
+    }
+
+    fn scanner_root_source(&self) -> undocy_discover::RootSource {
+        self.manifest
+            .as_ref()
+            .map_or(undocy_discover::RootSource::CwdFallback, |m| m.root_source)
     }
 
     /// Persist scan artifacts and append a structured event to `<hub>/<slug>/logs/analysis.jsonl`.
@@ -275,8 +327,24 @@ impl EngineContext {
                 Ok((hub_status_payload(&self.hub, slug, view), Vec::new()))
             }
             "undocy_app_hub_status" => {
-                let _inp: AppHubStatusInput = parse_strict(raw_args)?;
-                Ok((hub_status_payload(&self.hub, None, None), Vec::new()))
+                let inp: AppHubStatusInput = parse_strict(raw_args)?;
+                let rescan_summary = inp
+                    .rescan_slug
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(|slug| {
+                        let (summary, upd) = app_rescan_project_with_ctx(&self.hub, slug);
+                        self.sync_active_context_after_scan(upd);
+                        summary
+                    });
+                let mut payload = hub_status_payload(&self.hub, None, None);
+                if let Some(rescan) = rescan_summary
+                    && let Some(obj) = payload.as_object_mut()
+                {
+                    obj.insert("rescan".to_owned(), rescan);
+                }
+                Ok((payload, Vec::new()))
             }
             "undocy_app_project_data" => {
                 let inp: AppProjectDataInput = parse_strict(raw_args)?;
@@ -325,8 +393,9 @@ impl EngineContext {
             }
             "undocy_app_add_project" => {
                 let inp: AppAddProjectInput = parse_strict(raw_args)?;
-                let data =
-                    app_add_project(&self.hub, &inp.path, inp.run_scan).map_err(|m| (-32000, m))?;
+                let (data, upd) = app_add_project_with_ctx(&self.hub, &inp.path, inp.run_scan)
+                    .map_err(|m| (-32000, m))?;
+                self.sync_active_context_after_scan(upd);
                 Ok((data, Vec::new()))
             }
             "undocy_app_pick_folder" => {
@@ -838,6 +907,15 @@ impl EngineContext {
         &mut self,
         force_rescan: bool,
     ) -> Result<ArchaeologyManifest, (i64, String)> {
+        if let Some(reason) = self.auto_root_skip_reason {
+            return Err((
+                -32000,
+                format!(
+                    "refusing to scan non-project directory ({reason}): '{}'. Open a specific repository folder or add it explicitly in Undocy Hub.",
+                    self.workspace_root.display()
+                ),
+            ));
+        }
         if force_rescan || self.manifest.is_none() {
             let m = self
                 .scanner

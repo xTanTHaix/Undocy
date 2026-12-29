@@ -294,6 +294,16 @@ interface UiLastStatePayload {
 
 type SortMode = "default" | "name" | "date" | "score_desc" | "score_asc" | "icon";
 
+interface RescanSummary {
+  ok: boolean;
+  slug: string;
+  files_scanned?: number;
+  health_score?: number;
+  languages?: string[];
+  warnings?: string[];
+  error?: string;
+}
+
 interface HubStatusPayload {
   ok: boolean;
   hub_root: string;
@@ -303,6 +313,7 @@ interface HubStatusPayload {
   project_count: number;
   projects: ProjectSummary[];
   ui_prefs?: UiPrefsPayload;
+  rescan?: RescanSummary;
 }
 
 interface GraphNode {
@@ -2901,22 +2912,35 @@ function flipReorderGrid(grid: HTMLElement, visibleProjects: ProjectSummary[], r
   }
 }
 
-async function refreshHub(silent = false): Promise<void> {
+function invalidateProjectCaches(slug?: string): void {
+  if (slug) {
+    graphLangsCache.delete(slug);
+    graphCycleCountCache.delete(slug);
+    return;
+  }
+  graphLangsCache.clear();
+  graphCycleCountCache.clear();
+}
+
+async function refreshHub(silent = false, options?: { rescanSlug?: string }): Promise<void> {
   if (isRefreshing) return;
   isRefreshing = true;
   const btn = document.getElementById("btn-refresh") as HTMLButtonElement | null;
   const startedAt = performance.now();
+  const rescanSlug = !silent ? (options?.rescanSlug ?? "").trim() : "";
   if (btn && !silent) {
     btn.classList.add("is-spinning");
     btn.disabled = true;
     btn.setAttribute("aria-busy", "true");
   }
   try {
-    const res = await callAppTool<HubStatusPayload>("undocy_app_hub_status", {});
+    const args: Record<string, unknown> = rescanSlug ? { rescan_slug: rescanSlug } : {};
+    const res = await callAppTool<HubStatusPayload>("undocy_app_hub_status", args);
     if (res.ok) {
       state.hub = res;
       if (!prefsHydrated) applyUiPrefs(res.ui_prefs);
       if (prunePins()) scheduleSavePrefs();
+      invalidateProjectCaches(rescanSlug || undefined);
       if (
         state.activeSlug &&
         !res.projects.some((p) => p.slug === state.activeSlug)
@@ -2926,7 +2950,28 @@ async function refreshHub(silent = false): Promise<void> {
       }
       syncChrome();
       await render();
-      if (!silent) toast(t("status.refreshed", { n: res.project_count }));
+      if (!silent) {
+        const isTh = state.lang === "th";
+        if (res.rescan) {
+          if (!res.rescan.ok) {
+            toast(
+              isTh
+                ? `รีเฟรช ${res.rescan.slug} ไม่สำเร็จ: ${res.rescan.error || "error"}`
+                : `Rescan failed for ${res.rescan.slug}: ${res.rescan.error || "error"}`,
+              true,
+            );
+          } else {
+            const fc = Number(res.rescan.files_scanned ?? 0);
+            const warns = (res.rescan.warnings || []).filter(Boolean);
+            const msg = isTh
+              ? `รีเฟรชและสแกน ${res.rescan.slug} แล้ว (${fmtInt(fc)} ไฟล์)`
+              : `Rescanned ${res.rescan.slug} (${fmtInt(fc)} ${fc === 1 ? "file" : "files"})`;
+            toast(warns.length ? `${msg} — ${warns.join(" · ")}` : msg, warns.length > 0);
+          }
+        } else {
+          toast(t("status.refreshed", { n: res.project_count }));
+        }
+      }
     } else if (!silent) {
       toast(t("status.refresh_failed", { err: res.error || "error" }), true);
     } else {
@@ -5770,6 +5815,7 @@ function renderIrMissingState(slug: string, viewName: string): HTMLElement {
                 if (nextHub && Array.isArray(nextHub.projects)) {
                   state.hub = nextHub;
                 }
+                invalidateProjectCaches(slug);
                 const warnings = Array.isArray(res.warnings)
                   ? (res.warnings as unknown[]).map((w) => String(w)).filter(Boolean)
                   : [];
@@ -5900,7 +5946,7 @@ async function renderOverview(token: number): Promise<HTMLElement> {
         playTabClickSfx();
         overviewRefreshSpinUntil = performance.now() + 560;
         refreshBtn.classList.add("is-spinning");
-        void refreshHub(false).finally(() => {
+        void refreshHub(false, { rescanSlug: state.activeSlug }).finally(() => {
           const remain = Math.max(0, overviewRefreshSpinUntil - performance.now());
           const liveBtn = document.getElementById("btn-overview-refresh") ?? refreshBtn;
           if (remain > 0) {
@@ -6931,6 +6977,7 @@ function openAddProjectModal(): void {
       ? (res.warnings as unknown[]).map((w) => String(w)).filter(Boolean)
       : [];
     if (addedSlug) {
+      invalidateProjectCaches(addedSlug);
       if (addedSlug !== state.activeSlug) {
         resetRepoScopedFilters();
       }
@@ -7049,6 +7096,7 @@ function openDeleteModal(slug: string): void {
       state.hub.projects = state.hub.projects.filter((p) => p.slug !== slug);
       state.hub.project_count = state.hub.projects.length;
     }
+    invalidateProjectCaches(slug);
     if (prunePins()) scheduleSavePrefs();
     if (state.activeSlug === slug) {
       state.activeSlug = "";
@@ -8708,7 +8756,9 @@ function errBox(msg: string): HTMLElement {
 document.getElementById("btn-lang")?.addEventListener("click", toggleLanguage);
 document.getElementById("btn-sfx")?.addEventListener("click", toggleSfx);
 document.getElementById("btn-theme")?.addEventListener("click", toggleTheme);
-document.getElementById("btn-refresh")?.addEventListener("click", () => void refreshHub(false));
+document.getElementById("btn-refresh")?.addEventListener("click", () => {
+  void refreshHub(false, state.activeSlug ? { rescanSlug: state.activeSlug } : undefined);
+});
 window.addEventListener("keydown", (ev: KeyboardEvent) => {
   if (
     ev.key === "Escape" &&

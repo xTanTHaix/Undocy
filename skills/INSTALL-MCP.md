@@ -1,11 +1,11 @@
 ---
 name: install-undocy-mcp
-description: One-shot installation prompt to set up Undocy 0.1.0b (Pure MCP-Only full-project analyzer for Python and Rust, plus PyO3 bridges, unified undocy-review proxy, and MCP App Hub with Local Git Studio) and its companion skill (`skills/undocy-archaeologist/`) in any MCP-capable AI agent harness (Claude Code, Cursor, Windsurf, OpenCode, DeepSeek harness, etc.). Trigger when the user pastes this prompt or asks you to install Undocy MCP into your current harness. Do NOT claim macOS support or add CLI subcommands.
+description: One-shot installation prompt to set up Undocy 0.1.1 (Pure MCP-Only full-project analyzer for Python and Rust, plus PyO3 bridges, unified undocy-review proxy, and MCP App Hub with Local Git Studio) and its companion skill (`skills/undocy-archaeologist/`) in any MCP-capable AI agent harness (Claude Code, Cursor, Windsurf, OpenCode, DeepSeek harness, etc.). Trigger when the user pastes this prompt or asks you to install Undocy MCP into your current harness. Do NOT claim macOS support or add CLI subcommands.
 ---
 
-# Install Undocy `0.1.0b` MCP Server + Companion Skill (Any Agent Harness)
+# Install Undocy `0.1.1` MCP Server + Companion Skill (Any Agent Harness)
 
-Install **Undocy `0.1.0b`** (crate version `0.1.0`, **Pure MCP-Only**, **Zero CLI**) into the AI agent harness you are currently running inside.
+Install **Undocy `0.1.1`** (crate version `0.1.1`, schema `0.1.0b`, **Pure MCP-Only**, **Zero CLI**) into the AI agent harness you are currently running inside.
 
 - **Official Repository:** `https://github.com/xTanTHaix/Undocy` *(If this remote URL is not yet reachable or the user provided a local path/fork URL, use the user's local checkout or ask them for the repository URL before cloning.)*
 - **Officially Supported OSes:** **Windows 11 x64** and **Linux x86_64** only. If running on another OS, warn the user clearly and stop before modifying config files.
@@ -84,7 +84,7 @@ Run these read-only smoke checks and report the exact outputs:
 
 1. **Zero-CLI Contract:** Run `<PATH_TO_UNDOCY_MCP_BINARY> scan` and confirm exit code is `2` with `0` bytes on `stdout`.
 2. **MCP Handshake (Option A or B):** Send `initialize` (`protocolVersion: "2025-03-26"`), `tools/list`, `prompts/list`, and `resources/list` over stdio and confirm:
-   - `serverInfo.name == "undocy"` and `serverInfo.version == "0.1.0"`
+   - `serverInfo.name == "undocy"` and `serverInfo.version == "0.1.1"`
    - `23` model-visible tools (`14` `undocy_*` + `9` `ur_*`) + `39` app-only `undocy_app_*` tools = **`62` total** in `tools/list`
    - `4` prompts, `5` static resources (`4` `undocy://workspace/*` + `ui://undocy/hub.html`), plus `3` session resource templates
    - Zero non-JSON bytes emitted on `stdout`

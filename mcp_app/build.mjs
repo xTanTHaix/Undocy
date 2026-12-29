@@ -155,7 +155,7 @@ const html = `<!doctype html>
       </span>
       <div class="brand-wordmark">
         <span class="brand-name">Undocy</span>
-        <span class="brand-ver mono" id="brand-ver">0.1.0</span>
+        <span class="brand-ver mono" id="brand-ver">0.1.1</span>
       </div>
     </div>
     <span class="bp-tick" aria-hidden="true"></span>

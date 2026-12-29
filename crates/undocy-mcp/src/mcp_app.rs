@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 use undocy_discover::{
-    AnalysisLogEntry, GRAPH_IR_SCHEMA_VERSION, RootSource, UiPrefs, WorkspaceHub, WorkspaceScanner,
-    rfc3339_now_utc,
+    AnalysisLogEntry, ArchaeologyManifest, GRAPH_IR_SCHEMA_VERSION, ProjectGraphIR,
+    ProjectWorkspace, RootSource, UiPrefs, WorkspaceHub, WorkspaceScanner, rfc3339_now_utc,
 };
 
 use crate::session_store::SessionStore;
@@ -171,7 +171,7 @@ pub(crate) fn read_project_ir(project_dir: &Path) -> Option<Value> {
     let cache_path = project_dir.join("cache").join("last_ir.json");
     let mtime = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok();
     let ordered = match (mtime(&report_path), mtime(&cache_path)) {
-        (Some(rt), Some(ct)) if ct > rt => [cache_path, report_path],
+        (Some(rt), Some(ct)) if ct >= rt => [cache_path, report_path],
         _ => [report_path, cache_path],
     };
     for candidate in ordered {
@@ -1112,14 +1112,171 @@ pub fn app_read_logs(
 /// Creates `<hub>/<slug>/{cache,reports,history,logs}/meta.json` and updates `registry.json` +
 /// `INDEX.md` without modifying the target repository.
 ///
+/// Scanned project bundle returned internally so `EngineContext` stays synchronized after UI scans.
+pub(crate) struct ScannedContextUpdate {
+    pub ws: ProjectWorkspace,
+    pub manifest: ArchaeologyManifest,
+    pub ir: Option<ProjectGraphIR>,
+}
+
+struct RescanStats {
+    files_scanned: usize,
+    health_score: u8,
+    languages: Vec<String>,
+    warnings: Vec<String>,
+    update: Option<ScannedContextUpdate>,
+}
+
+/// Perform a full static rescan of `canonical_root` into `ws`, updating `cache/last_ir.json`,
+/// `meta.json`, `registry.json`, `INDEX.md`, and `logs/analysis.jsonl`.
+///
+/// Always strips Windows verbatim prefixes (`\\?\`) before scanning, preserves delta when
+/// `load_prev_ir` is true, and clears stale `cache/last_ir.json` when zero source files remain.
+fn rescan_project_workspace(
+    hub: &WorkspaceHub,
+    ws: &mut ProjectWorkspace,
+    canonical_root: &Path,
+    tool_label: &str,
+    load_prev_ir: bool,
+) -> Result<RescanStats, String> {
+    let scan_root = strip_windows_verbatim(canonical_root);
+    let mut scanner = WorkspaceScanner::new(scan_root, RootSource::Explicit)
+        .map_err(|e| format!("failed to initialize scanner: {e}"))?;
+    scanner.set_hub_identity(
+        ws.slug.clone(),
+        ws.project_dir.to_string_lossy().replace('\\', "/"),
+        hub.is_fallback(),
+    );
+    let sessions = SessionStore::new_in_dir(ws.cache_dir.clone());
+    let prev_ir = if load_prev_ir {
+        sessions.load_last_ir()
+    } else {
+        None
+    };
+
+    let mut files_scanned = ws.meta.files_scanned;
+    let mut health_score = ws.meta.health_score;
+    let mut languages = ws.meta.languages.clone();
+    let mut warnings: Vec<String> = Vec::new();
+    let mut update: Option<ScannedContextUpdate> = None;
+
+    match scanner.scan_full() {
+        Ok(manifest) => {
+            files_scanned = manifest.files_scanned;
+            languages = manifest.languages.clone();
+            if manifest.files_scanned > 0
+                && let Some(mut ir) = scanner.cached_ir().cloned()
+            {
+                if let Some(prev) = prev_ir.as_ref() {
+                    ir.delta = Some(undocy_discover::compute_project_delta(Some(prev), &ir));
+                }
+                if let Err(err) = sessions.save_last_ir(&ir) {
+                    warnings.push(format!("failed saving cache/last_ir.json: {err}"));
+                }
+                let health_delta = ir.delta.as_ref().and_then(|d| {
+                    if d.baseline_only {
+                        None
+                    } else {
+                        Some(d.health_delta)
+                    }
+                });
+                health_score = ir.health.overall_score;
+                if let Err(err) = hub.record_analysis(
+                    ws,
+                    manifest.languages.clone(),
+                    ir.health.overall_score,
+                    health_delta,
+                    manifest.files_scanned,
+                ) {
+                    warnings.push(format!("failed updating hub metadata: {err}"));
+                }
+                let warn_count = manifest.parse_warnings.len();
+                let status = if warn_count > 0 { "warn" } else { "ok" };
+                let _ = hub.append_log(
+                    ws,
+                    &AnalysisLogEntry {
+                        ts: rfc3339_now_utc(),
+                        event: "scan_completed".to_owned(),
+                        tool: tool_label.to_owned(),
+                        status: status.to_owned(),
+                        duration_ms: manifest.scan_duration_ms,
+                        files_scanned: manifest.files_scanned,
+                        languages: manifest.languages.clone(),
+                        health_score: ir.health.overall_score,
+                        health_delta,
+                        nodes: ir.nodes.len(),
+                        edges: ir.edges.len(),
+                        secrets_count: ir.secret_findings.len(),
+                        reports_written: 0,
+                        message: format!(
+                            "{} files, {} nodes, {} edges, {} secret(s) redacted",
+                            manifest.files_scanned,
+                            ir.nodes.len(),
+                            ir.edges.len(),
+                            ir.secret_findings.len(),
+                        ),
+                    },
+                );
+                update = Some(ScannedContextUpdate {
+                    ws: ws.clone(),
+                    manifest,
+                    ir: Some(ir),
+                });
+            } else {
+                // Remove stale IR snapshot when a previously populated repo now has zero source files.
+                let stale_cache = ws.cache_dir.join("last_ir.json");
+                if stale_cache.is_file() {
+                    let _ = fs::remove_file(&stale_cache);
+                }
+                health_score = 0;
+                languages = Vec::new();
+                if let Err(err) = hub.record_analysis(ws, Vec::new(), 0, None, 0) {
+                    warnings.push(format!("failed updating hub metadata: {err}"));
+                }
+                warnings.push(
+                    "no supported source files found yet; project registered without IR".to_owned(),
+                );
+                update = Some(ScannedContextUpdate {
+                    ws: ws.clone(),
+                    manifest,
+                    ir: None,
+                });
+            }
+        }
+        Err(err) => {
+            warnings.push(format!("scan failed: {err}"));
+        }
+    }
+
+    Ok(RescanStats {
+        files_scanned,
+        health_score,
+        languages,
+        warnings,
+        update,
+    })
+}
+
+/// Register (or reuse) a local repository in the centralized Hub and optionally scan it immediately.
+///
 /// # Errors
 /// Returns a concise error string if the path is empty, invalid, missing, not a directory, or if
 /// workspace persistence fails.
+#[cfg(test)]
 pub fn app_add_project(
     hub: &WorkspaceHub,
     raw_path: &str,
     run_scan: bool,
 ) -> Result<Value, String> {
+    app_add_project_with_ctx(hub, raw_path, run_scan).map(|(val, _)| val)
+}
+
+/// Variant of `app_add_project` that also returns scanned context for live `EngineContext` sync (`BUG-002`).
+pub(crate) fn app_add_project_with_ctx(
+    hub: &WorkspaceHub,
+    raw_path: &str,
+    run_scan: bool,
+) -> Result<(Value, Option<ScannedContextUpdate>), String> {
     let trimmed = raw_path.trim();
     let unquoted = if trimmed.len() >= 2
         && ((trimmed.starts_with('"') && trimmed.ends_with('"'))
@@ -1142,8 +1299,10 @@ pub fn app_add_project(
     if !input_path.is_dir() {
         return Err(format!("path is not a directory: '{unquoted}'"));
     }
-    let canonical = fs::canonicalize(&input_path)
-        .map_err(|e| format!("cannot access folder '{unquoted}': {e}"))?;
+    let canonical = strip_windows_verbatim(
+        &fs::canonicalize(&input_path)
+            .map_err(|e| format!("cannot access folder '{unquoted}': {e}"))?,
+    );
     let already_exists = hub.contains_project(&canonical).is_some();
     let mut ws = hub
         .resolve_project(&canonical)
@@ -1153,94 +1312,106 @@ pub fn app_add_project(
     let mut health_score = ws.meta.health_score;
     let mut languages = ws.meta.languages.clone();
     let mut warnings: Vec<String> = Vec::new();
+    let mut update: Option<ScannedContextUpdate> = None;
 
     if run_scan {
-        let mut scanner = WorkspaceScanner::new(canonical.clone(), RootSource::Explicit)
-            .map_err(|e| format!("failed to initialize scanner: {e}"))?;
-        scanner.set_hub_identity(
-            ws.slug.clone(),
-            ws.project_dir.to_string_lossy().replace('\\', "/"),
-            hub.is_fallback(),
-        );
-        match scanner.scan_full() {
-            Ok(manifest) => {
-                files_scanned = manifest.files_scanned;
-                languages = manifest.languages.clone();
-                if let Some(ir) = scanner.cached_ir()
-                    && manifest.files_scanned > 0
-                {
-                    let sessions = SessionStore::new_in_dir(ws.cache_dir.clone());
-                    if let Err(err) = sessions.save_last_ir(ir) {
-                        warnings.push(format!("failed saving cache/last_ir.json: {err}"));
-                    }
-                    let health_delta = ir.delta.as_ref().and_then(|d| {
-                        if d.baseline_only {
-                            None
-                        } else {
-                            Some(d.health_delta)
-                        }
-                    });
-                    health_score = ir.health.overall_score;
-                    if let Err(err) = hub.record_analysis(
-                        &mut ws,
-                        manifest.languages.clone(),
-                        ir.health.overall_score,
-                        health_delta,
-                        manifest.files_scanned,
-                    ) {
-                        warnings.push(format!("failed updating hub metadata: {err}"));
-                    }
-                    let warn_count = manifest.parse_warnings.len();
-                    let status = if warn_count > 0 { "warn" } else { "ok" };
-                    let _ = hub.append_log(
-                        &ws,
-                        &AnalysisLogEntry {
-                            ts: rfc3339_now_utc(),
-                            event: "scan_completed".to_owned(),
-                            tool: "undocy_app_add_project".to_owned(),
-                            status: status.to_owned(),
-                            duration_ms: manifest.scan_duration_ms,
-                            files_scanned: manifest.files_scanned,
-                            languages: manifest.languages.clone(),
-                            health_score: ir.health.overall_score,
-                            health_delta,
-                            nodes: ir.nodes.len(),
-                            edges: ir.edges.len(),
-                            secrets_count: ir.secret_findings.len(),
-                            reports_written: 0,
-                            message: format!(
-                                "{} files, {} nodes, {} edges, {} secret(s) redacted",
-                                manifest.files_scanned,
-                                ir.nodes.len(),
-                                ir.edges.len(),
-                                ir.secret_findings.len(),
-                            ),
-                        },
-                    );
-                } else if manifest.files_scanned == 0 {
-                    warnings.push(
-                        "no supported source files found yet; project registered without IR"
-                            .to_owned(),
-                    );
-                }
-            }
-            Err(err) => {
-                warnings.push(format!("initial scan skipped due to error: {err}"));
-            }
-        }
+        let stats = rescan_project_workspace(
+            hub,
+            &mut ws,
+            &canonical,
+            "undocy_app_add_project",
+            already_exists,
+        )?;
+        files_scanned = stats.files_scanned;
+        health_score = stats.health_score;
+        languages = stats.languages;
+        warnings = stats.warnings;
+        update = stats.update;
     }
 
-    Ok(json!({
-        "ok": true,
-        "slug": ws.slug,
-        "already_exists": already_exists,
-        "files_scanned": files_scanned,
-        "health_score": health_score,
-        "languages": languages,
-        "original_path": ws.meta.original_path,
-        "warnings": warnings,
-        "hub": hub_status_payload(hub, Some(&ws.slug), None),
-    }))
+    Ok((
+        json!({
+            "ok": true,
+            "slug": ws.slug,
+            "already_exists": already_exists,
+            "files_scanned": files_scanned,
+            "health_score": health_score,
+            "languages": languages,
+            "original_path": ws.meta.original_path,
+            "warnings": warnings,
+            "hub": hub_status_payload(hub, Some(&ws.slug), None),
+        }),
+        update,
+    ))
+}
+
+/// Force a fresh static rescan of one tracked Hub project by `slug` (`BUG-001`).
+///
+/// Always returns a `(rescan_summary, optional_ctx_update)` tuple so `undocy_app_hub_status`
+/// can report a clean per-project failure without breaking Hub rendering.
+pub(crate) fn app_rescan_project_with_ctx(
+    hub: &WorkspaceHub,
+    slug: &str,
+) -> (Value, Option<ScannedContextUpdate>) {
+    if !is_safe_app_slug(slug) {
+        return (
+            json!({ "ok": false, "slug": slug, "error": format!("unsafe project slug: '{slug}'") }),
+            None,
+        );
+    }
+    let project_dir = match contained_project_dir(hub, slug) {
+        Ok(dir) => dir,
+        Err(err) => return (json!({ "ok": false, "slug": slug, "error": err }), None),
+    };
+    let registry = hub.load_registry();
+    let mut original_path = registry
+        .projects
+        .values()
+        .find(|e| e.slug == slug)
+        .map(|e| e.original_path.clone())
+        .unwrap_or_default();
+    if original_path.is_empty()
+        && let Some(meta) = read_json_value(&project_dir.join("meta.json"))
+        && let Some(op) = meta.get("original_path").and_then(Value::as_str)
+    {
+        original_path = op.to_owned();
+    }
+    let target = strip_windows_verbatim(&PathBuf::from(&original_path));
+    if original_path.is_empty() || !target.is_dir() {
+        return (
+            json!({
+                "ok": false,
+                "slug": slug,
+                "error": format!("original source path unavailable for '{slug}': '{original_path}'"),
+            }),
+            None,
+        );
+    }
+    let canonical =
+        strip_windows_verbatim(&fs::canonicalize(&target).unwrap_or_else(|_| target.clone()));
+    let mut ws = match hub.resolve_project(&canonical) {
+        Ok(w) => w,
+        Err(err) => {
+            return (
+                json!({ "ok": false, "slug": slug, "error": err.to_string() }),
+                None,
+            );
+        }
+    };
+    match rescan_project_workspace(hub, &mut ws, &canonical, "undocy_app_refresh", true) {
+        Ok(stats) => {
+            let summary = json!({
+                "ok": true,
+                "slug": ws.slug,
+                "files_scanned": stats.files_scanned,
+                "health_score": stats.health_score,
+                "languages": stats.languages,
+                "warnings": stats.warnings,
+            });
+            (summary, stats.update)
+        }
+        Err(err) => (json!({ "ok": false, "slug": slug, "error": err }), None),
+    }
 }
 
 /// Open a native Windows folder selection dialog using a static zero-interpolation script.
@@ -3563,5 +3734,62 @@ mod tests {
             saved["content_hash"],
             blake3::hash(b"v2\n").to_hex().as_str()
         );
+    }
+
+    #[test]
+    fn rescan_and_delete_readd_reflect_latest_files_and_empty_repo_clears_stale_ir() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let hub = WorkspaceHub::open_at(tmp.path().join("hub")).expect("open hub");
+        let repo = tmp.path().join("demo-live");
+        fs::create_dir_all(repo.join("src")).expect("mkdir src");
+        fs::write(repo.join("src/a.py"), "def one():\n    return 1\n").expect("write a.py");
+
+        // 1. Initial Add scans 1 file.
+        let added = app_add_project(&hub, &repo.to_string_lossy(), true).expect("add v1");
+        let slug = added["slug"].as_str().expect("slug").to_owned();
+        assert_eq!(added["files_scanned"], 1);
+        assert_eq!(added["hub"]["projects"][0]["files_scanned"], 1);
+
+        // 2. Add a second source file -> rescan updates immediately (BUG-001).
+        fs::write(repo.join("src/b.py"), "def two():\n    return 2\n").expect("write b.py");
+        let (rescan_summary, upd) = app_rescan_project_with_ctx(&hub, &slug);
+        assert_eq!(rescan_summary["ok"], true);
+        assert_eq!(rescan_summary["files_scanned"], 2);
+        assert!(upd.is_some());
+        let status_after = hub_status_payload(&hub, None, None);
+        assert_eq!(status_after["projects"][0]["files_scanned"], 2);
+
+        // 3. Delete project, add a third file, re-add -> reflects 3 files immediately (BUG-002).
+        app_delete_project(&hub, &slug, true).expect("delete");
+        assert_eq!(hub_status_payload(&hub, None, None)["project_count"], 0);
+        fs::write(repo.join("src/c.py"), "def three():\n    return 3\n").expect("write c.py");
+        let readded = app_add_project(&hub, &repo.to_string_lossy(), true).expect("readd v3");
+        assert_eq!(readded["files_scanned"], 3);
+        assert_eq!(readded["already_exists"], false);
+        assert_eq!(readded["hub"]["projects"][0]["files_scanned"], 3);
+
+        // 4. Remove all source files -> rescan clears stale last_ir.json & records 0 files.
+        fs::remove_dir_all(repo.join("src")).expect("remove src");
+        let (empty_rescan, _) =
+            app_rescan_project_with_ctx(&hub, readded["slug"].as_str().expect("slug"));
+        assert_eq!(empty_rescan["ok"], true);
+        assert_eq!(empty_rescan["files_scanned"], 0);
+        let project_dir = hub.root().join(readded["slug"].as_str().expect("slug"));
+        assert!(!project_dir.join("cache").join("last_ir.json").exists());
+    }
+
+    #[test]
+    fn read_project_ir_prefers_cache_last_ir_on_equal_mtime() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let pdir = tmp.path().join("proj");
+        fs::create_dir_all(pdir.join("reports")).expect("mkdir reports");
+        fs::create_dir_all(pdir.join("cache")).expect("mkdir cache");
+        let stale = r#"{"health":{"overall_score":11},"nodes":[]}"#;
+        let fresh = r#"{"health":{"overall_score":88},"nodes":[]}"#;
+        fs::write(pdir.join("reports/project_graph_ir.json"), stale).expect("write stale");
+        // Write cache immediately after (equal or newer mtime tick must always win over stale report).
+        fs::write(pdir.join("cache/last_ir.json"), fresh).expect("write fresh");
+        let chosen = read_project_ir(&pdir).expect("read ir");
+        assert_eq!(chosen["health"]["overall_score"], 88);
     }
 }

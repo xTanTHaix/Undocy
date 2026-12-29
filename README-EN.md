@@ -14,7 +14,7 @@
 
 *Windows 11 x64 & Linux x86_64 • JS/TS/TSX: Static AST Best-Effort*
 
-![Version](https://img.shields.io/badge/version-0.1.0-f59e0b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.1-f59e0b?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)
 ![Rust](https://img.shields.io/badge/Rust-1.88%2B%20(Edition%202024)-ea580c?style=flat-square)
 ![Zero-Dep Review](https://img.shields.io/badge/undocy--review-23%20crates%20%7C%200%20external%20deps-0ea5e9?style=flat-square)
@@ -45,7 +45,7 @@
 
 ---
 
-> **Note:** This is the main English guide for **Undocy `0.1.0`** (package version `0.1.0b`). For step-by-step installation instructions, see [`INSTALL-ANTIGRAVITY.md`](INSTALL-ANTIGRAVITY.md) and [`INSTALL-MCP.md`](INSTALL-MCP.md).
+> **Note:** This is the main English guide for **Undocy `0.1.1`** (schema `0.1.0b`). For step-by-step installation instructions, see [`INSTALL-ANTIGRAVITY.md`](INSTALL-ANTIGRAVITY.md) and [`INSTALL-MCP.md`](INSTALL-MCP.md).
 
 ## <img src="assets/readme/toc-dog-magnifier-shield.png" alt="" width="56" align="absmiddle" /> Table of Contents
 
@@ -65,9 +65,10 @@
 - [Install with AI Agent (One-Shot Prompt)](#install-with-ai-agent-one-shot-prompt)
 - [Manual Installation, Companion Skill & Building from Source](#-manual-installation-companion-skill--building-from-source)
 - [Suggested Prompts](#suggested-prompts)
-- [Verified Test Results (v0.1.0)](#-verified-test-results-v010)
-- [Codebase Breakdown (v0.1.0)](#codebase-breakdown-v010)
+- [Verified Test Results (v0.1.1)](#-verified-test-results-v011)
+- [Codebase Breakdown (v0.1.1)](#codebase-breakdown-v011)
 - [Known Limitations](#-known-limitations)
+- [Changelog](#changelog)
 - [Contributing, Support & License](#-contributing-support--license)
 
 ---
@@ -579,6 +580,15 @@ One single MCP server (`undocy`) serves everything — **register just `"undocy"
 
 Copy and paste either prompt into your AI Agent for automated installation (supports **Windows 11 x64** and **Linux x86_64** — sets up the MCP server and copies the **`skills/undocy-archaeologist/`** companion skill in one shot):
 
+### Option 0 — Windows x64 Installer (`.exe` · Recommended for Quick Desktop Setup)
+
+Download **`Undocy-Setup-0.1.1-x64.exe`** from [GitHub Releases (`v0.1.1`)](https://github.com/xTanTHaix/Undocy/releases/tag/v0.1.1) and run the installer (**no admin rights required**; verify integrity against `SHA256SUMS.txt`):
+
+- **Per-user & isolated:** Installs to `%LOCALAPPDATA%\Programs\Undocy` with `UndocyHub.exe`, `bin\{undocy-mcp.exe, undocy-review.exe, undocy-review-mcp.exe}`, `mcp_app/dist/hub.html`, `i18n/`, `skills/undocy-archaeologist/`, and `README`/`INSTALL-*.md`.
+- **Optional tasks (unchecked by default):** Create a **Desktop** shortcut and add `{app}\bin` to your **User `PATH`** for convenient MCP/CLI access *(automatically removed on uninstall)*.
+- **Clean uninstaller:** Ships Start Menu shortcuts and **`unins000.exe`** without touching any analyzed repository.
+- **Linux x86_64 / Portable archives:** Download `undocy-v0.1.1-linux-x64.tar.gz` or `undocy-v0.1.1-windows-x64.zip` from the same release page.
+
 ### Option 1 — Install as a Google Antigravity Plugin
 
 > Full guide: [`INSTALL-ANTIGRAVITY.md`](INSTALL-ANTIGRAVITY.md)
@@ -590,7 +600,7 @@ Copy and paste either prompt into your AI Agent for automated installation (supp
 </p>
 
 ```text
-Please install Undocy 0.1.0b (Pure MCP-Only, 23 model-visible / 62 total tools, Embedded Hub + Local Git Studio) as a Google Antigravity plugin following INSTALL-ANTIGRAVITY.md from https://github.com/xTanTHaix/Undocy
+Please install Undocy 0.1.1 (schema 0.1.0b, Pure MCP-Only, 23 model-visible / 62 total tools, Embedded Hub + Local Git Studio) as a Google Antigravity plugin following INSTALL-ANTIGRAVITY.md from https://github.com/xTanTHaix/Undocy
 1. Check OS (Windows 11 x64 or Linux x86_64), Python 3.12+, and the undocy-mcp binary (build from source with Rust >= 1.88 if missing).
 2. Create the `undocy` plugin directory with plugin.json, mcp_config.json (register ONLY the single "undocy" server — ur_* tools are already proxied inside it), and copy the entire skills/undocy-archaeologist/ folder (including references/).
 3. Verify the Zero-CLI contract (undocy-mcp scan -> exit 2, 0 stdout bytes) and MCP handshake (62 tools / 5 static + 3 template resources / 4 prompts).
@@ -602,7 +612,7 @@ Please install Undocy 0.1.0b (Pure MCP-Only, 23 model-visible / 62 total tools, 
 > Full guide: [`INSTALL-MCP.md`](INSTALL-MCP.md)
 
 ```text
-Please install Undocy 0.1.0b (Pure MCP-Only, 23 model-visible / 62 total tools, Embedded Hub + Local Git Studio) together with its companion skill into the agent harness you are currently running in, following INSTALL-MCP.md from https://github.com/xTanTHaix/Undocy
+Please install Undocy 0.1.1 (schema 0.1.0b, Pure MCP-Only, 23 model-visible / 62 total tools, Embedded Hub + Local Git Studio) together with its companion skill into the agent harness you are currently running in, following INSTALL-MCP.md from https://github.com/xTanTHaix/Undocy
 1. Check OS, Python 3.12+, and prepare the undocy-mcp binary (Windows/Linux).
 2. Show the target MCP config path and JSON merge snippet (register ONLY "undocy" and always pass "args": [] when invoking the binary directly) and ask my permission before editing.
 3. Copy the entire skills/undocy-archaeologist/ folder (including SKILL.md and references/) into this harness's skills directory.
@@ -729,29 +739,29 @@ Try these right after installation:
 
 ---
 
-## <img src="assets/icons/dog-trophy-paw.png" alt="" width="40" align="absmiddle" /> Verified Test Results (v0.1.0)
+## <img src="assets/icons/dog-trophy-paw.png" alt="" width="40" align="absmiddle" /> Verified Test Results (v0.1.1)
 
 <details>
-<summary><strong>View Verified Test Results (v0.1.0 Test Matrix)</strong></summary>
+<summary><strong>View Verified Test Results (v0.1.1 Test Matrix)</strong></summary>
 
 | Suite | Verified Output (Windows 11 x64 / Linux x86_64) |
 | :--- | :--- |
 | **Main Rust Lib + Bin (5 crates)** | `cargo fmt --check` exit `0` · `clippy -D warnings` exit `0` · **`148 passed; 0 failed`** |
-| **Integration Suites** | `suite_mcp_protocol_e2e` **`6/6`** (schema fuzz across **62 tools** + `add_project` + `last_state`) · `suite_discover_rust_py` **`3/3`** · `suite_analyzer_workspace` **`6/6`** |
+| **Integration Suites** | `suite_mcp_protocol_e2e` **`6/6`** (schema fuzz across **62 tools** + `add_project` + `last_state` + `rescan_slug` + `target/` guard) · `suite_discover_rust_py` **`3/3`** · `suite_analyzer_workspace` **`6/6`** |
 | **`undocy-review` (23 crates, 0 external deps)** | `fmt` `0` · `clippy -D warnings` `0` · **`320 passed; 0 failed`** · self-scan: **`APPROVE_WITH_NOTES · 77/100 · critical=0`**, non-test `INV-IDX-001 = 0`, non-test `SEC-SECRET-001 = 0` (`golden_tp.rs:47` still caught) |
 | **Desktop Wrapper (`desktop/tests/`)** | Unified Embedded Hub mode (`--legacy-ui` fallback) · `python -m pytest` **`187 passed`** · `ruff check mcp_bridge.py desktop` **100% clean** · `--selftest` read-only exit `0` |
 | **i18n (`en.json ↔ th.json`)** | **`580/580` keys** (`22` sections, incl. `396` Studio keys, `0` missing, `0` `{placeholder}` mismatch) · `DOCy Code Radar` embedded `I18N`: **`70/70`** |
-| **Embedded Hub Bundle (`hub.html`)** | **`2,896,799` bytes (`2.76 MiB`)** · embedded inside both Windows & Linux `undocy-mcp` release builds |
+| **Embedded Hub Bundle (`hub.html`)** | **`2,897,685` bytes (`2.76 MiB`)** · embedded inside both Windows & Linux `undocy-mcp` release builds |
 | **Linux x86_64 Release (`rust:bookworm` / `rustc 1.100.1`)** | `target-linux/release/undocy-mcp` (`18.84 MB`) · `ur-cli` (`3.63 MB`) · `ur-mcp` (`1.03 MB`) · Zero-CLI exit `2` (`0` B stdout) · Handshake `0.02s`: **`62` tools (`23` model-visible / `39` app-only)** |
 
 </details>
 
 ---
 
-## Codebase Breakdown (v0.1.0)
+## Codebase Breakdown (v0.1.1)
 
 <details>
-<summary><strong>View Language & Pure SLOC Stats (v0.1.0 — 286 files / 163,230 SLOC)</strong></summary>
+<summary><strong>View Language & Pure SLOC Stats (v0.1.0 baseline — 286 files / 163,230 SLOC)</strong></summary>
 
 | Language | Files | Pure SLOC | Share |
 | :--- | ---: | ---: | ---: |
@@ -773,6 +783,43 @@ Try these right after installation:
 
 - **Music Deck (Optional Online Feature):** The SoundCloud music embed and Ko-fi / GitHub Issues links load lazily only when explicitly opened by the user (core code analysis, Hub, Review, and Studio operate 100% offline).
 - *(v0.1.0 polish note: All 4 previously listed limitations — self-scan `INV-IDX-001` / `SEC-SECRET-001` precision, Standalone Desktop parity via Unified Embedded Hub, Studio & Legacy Views `i18n/*.json` consolidation, and fresh Linux x86_64 release builds — have been resolved and verified.)*
+
+---
+
+<a id="changelog"></a>
+## 📜 Changelog
+
+<table width="100%">
+<tr>
+<td colspan="2" valign="top">
+<details>
+<summary><strong>0.1.1 (v0.1.1)</strong></summary>
+
+**Bug-Fix Patch: Live rescan on Refresh (`BUG-001`), consistent Add/Re-add/Delete sync (`BUG-002`), Turn-0 non-project root guard & ancestor normalization (`BUG-003`), and Windows `.exe` installer docs**
+
+- **Real Rescan on Refresh (`BUG-001`):** Extended `undocy_app_hub_status` with optional `rescan_slug` (preserving `23` model-visible / `39` app-only / `62` total tools), wired both `#btn-refresh` and `#btn-overview-refresh` to force a fresh full scan, cleared `graphLangsCache` / `graphCycleCountCache`, and updated `read_project_ir()` to prefer `cache/last_ir.json` on equal mtimes (`ct >= rt`).
+- **Add / Re-add / Delete Live Sync (`BUG-002`):** Unified scanning under `rescan_project_workspace()`, stripped Windows `\\?\` verbatim prefixes prior to scanning, preserved delta on rescans, cleared stale `cache/last_ir.json` and reset metadata to `0` when no source files remain, and synced `EngineContext` + re-armed `WorkspaceWatcher` after add/re-add/refresh.
+- **Turn-0 Root Guard & Ancestor Normalization (`BUG-003`):** Added `classify_auto_root()` in `roots.rs` to block auto-scanning/registering non-project paths (`filesystem_root`, `user_home_directory`, `hub_dir`, `system_dir`, `app_config_dir`, Electron `app_install_dir`, `app_version_dir`, and `ignored_build_dir` such as `target/`), normalized subdirectories up to their registered ancestor or `.git` root, and separated `turn0_auto_scan` from `undocy_workspace_manifest` in `analysis.jsonl`.
+- **Windows x64 Installer Documentation:** Documented **`Undocy-Setup-0.1.1-x64.exe`** (per-user, no admin required, clean `unins000.exe`) with release downloads and `SHA256SUMS.txt`.
+
+</details>
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+<details>
+<summary><strong>0.1.0 (v0.1.0)</strong></summary>
+
+**Initial Release: Pure MCP-Only Codebase Archaeology & Review (`23` model-visible / `39` app-only / `62` total tools), Embedded SEP-1865 Hub UI, Zero-Dep `undocy-review` (23 crates), Local Git Studio, Verifiable SVG Badge, Unified Standalone Desktop & Linux/Windows Releases**
+
+- **Unified Pure-MCP Server (`undocy-mcp` + `undocy-review` proxy):** `14` core `undocy_*` + `9` proxied `ur_*` + `39` app-only `undocy_app_*`, `5` static + `3` template resources, `4` prompts, Zero-CLI contract (exit `2`, `0 B` stdout).
+- **Embedded Hub & Local Git Studio (`hub.html`):** Home (33-field Static Save), Overview A3 + Polar Rose, Wiring Circuit & Conduit Module Map, 10-category Audit, Contracts, Deep Review + SHA-256 Badge Export, Journal, File Explorer (10-snapshot Undo + image preview), and bilingual `DOCy Code Radar`.
+- **Cross-Platform & CI:** Windows 11 x64 (`Undocy-Setup-0.1.0-x64.exe`, `.zip`) and Linux x86_64 (`.tar.gz`), `7/7` green GitHub Actions workflows (SonarCloud `BUG: 0`), `pytest 187 passed`, `undocy-review 320 passed`, uniform MIT license across all 28 Rust crates.
+
+</details>
+</td>
+</tr>
+</table>
 
 ---
 

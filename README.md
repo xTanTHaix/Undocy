@@ -14,7 +14,7 @@
 
 *Windows 11 x64 & Linux x86_64 • JS/TS/TSX: Static AST Best-Effort*
 
-![Version](https://img.shields.io/badge/version-0.1.0-f59e0b?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.1-f59e0b?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)
 ![Rust](https://img.shields.io/badge/Rust-1.88%2B%20(Edition%202024)-ea580c?style=flat-square)
 ![Zero-Dep Review](https://img.shields.io/badge/undocy--review-23%20crates%20%7C%200%20external%20deps-0ea5e9?style=flat-square)
@@ -45,7 +45,7 @@
 
 ---
 
-> **หมายเหตุ:** เอกสารนี้เป็นคู่มือหลักของโปรเจกต์ **Undocy `0.1.0`** (เวอร์ชันแพ็กเกจ `0.1.0b`) สำหรับคู่มือติดตั้งแบบละเอียดดูได้ที่ [`INSTALL-ANTIGRAVITY.md`](INSTALL-ANTIGRAVITY.md) และ [`INSTALL-MCP.md`](INSTALL-MCP.md)
+> **หมายเหตุ:** เอกสารนี้เป็นคู่มือหลักของโปรเจกต์ **Undocy `0.1.1`** (schema `0.1.0b`) สำหรับคู่มือติดตั้งแบบละเอียดดูได้ที่ [`INSTALL-ANTIGRAVITY.md`](INSTALL-ANTIGRAVITY.md) และ [`INSTALL-MCP.md`](INSTALL-MCP.md)
 
 ## <img src="assets/readme/toc-dog-magnifier-shield.png" alt="" width="56" align="absmiddle" /> สารบัญ
 
@@ -65,9 +65,10 @@
 - [ติดตั้งด้วย AI Agent (One-Shot Prompt)](#ติดตั้งด้วย-ai-agent-one-shot-prompt)
 - [ติดตั้งแบบ Manual, Companion Skill & Build จากซอร์ส](#-ติดตั้งแบบ-manual-companion-skill--build-จากซอร์ส)
 - [ตัวอย่างคำสั่งใช้งานจริง (Suggested Prompts)](#ตัวอย่างคำสั่งใช้งานจริง-suggested-prompts)
-- [ผลทดสอบที่ยืนยันแล้ว (v0.1.0)](#-ผลทดสอบที่ยืนยันแล้ว-v010)
-- [ขนาดโค้ดเบส (Codebase Breakdown · v0.1.0)](#ขนาดโค้ดเบส-codebase-breakdown--v010)
+- [ผลทดสอบที่ยืนยันแล้ว (v0.1.1)](#-ผลทดสอบที่ยืนยันแล้ว-v011)
+- [ขนาดโค้ดเบส (Codebase Breakdown · v0.1.1)](#ขนาดโค้ดเบส-codebase-breakdown--v011)
 - [ข้อจำกัดที่ทราบ (Known Limitations)](#-ข้อจำกัดที่ทราบ-known-limitations)
+- [Changelog](#changelog)
 - [การมีส่วนร่วม, สนับสนุน & ใบอนุญาต](#-การมีส่วนร่วม-สนับสนุน--ใบอนุญาต)
 
 ---
@@ -579,6 +580,15 @@ graph LR
 
 คัดลอกคำสั่งด้านล่างไปวางให้ AI Agent ติดตั้งให้อัตโนมัติได้ทันที (รองรับ **Windows 11 x64** และ **Linux x86_64** — พร้อมตั้งค่า MCP Server + คัดลอก **Companion Skill `skills/undocy-archaeologist/`** ครบในรอบเดียว!)
 
+### วิธีที่ 0 — ติดตั้งด้วยไฟล์ `.exe` (Windows x64 Installer · แนะนำสำหรับใช้งานทั่วไป)
+
+ดาวน์โหลด **`Undocy-Setup-0.1.1-x64.exe`** จากหน้า [GitHub Releases (`v0.1.1`)](https://github.com/xTanTHaix/Undocy/releases/tag/v0.1.1) แล้วรันติดตั้งได้ทันที (**ไม่ต้องใช้สิทธิ์ Admin** และตรวจ checksum ได้จาก `SHA256SUMS.txt`):
+
+- **ติดตั้งแบบ Per-User & Isolated:** ลงไว้ที่ `%LOCALAPPDATA%\Programs\Undocy` (รวม `UndocyHub.exe`, `bin\{undocy-mcp.exe, undocy-review.exe, undocy-review-mcp.exe}`, `mcp_app/dist/hub.html`, `i18n/`, `skills/undocy-archaeologist/`, และ `README`/`INSTALL-*.md`)
+- **ตัวเลือกเสริม (ปิดเป็นค่าเริ่มต้น):** สร้างไอคอน **Desktop** และเพิ่ม `{app}\bin` เข้า **User `PATH`** เพื่อเรียกใช้ผ่าน MCP/CLI ได้สะดวก *(ลบคืนให้อัตโนมัติตอนถอนการติดตั้ง)*
+- **ถอนการติดตั้งสะอาด:** มี Start Menu shortcut และ **`unins000.exe`** ถอนโปรแกรมออกได้หมดจดโดยไม่แตะรีโปที่เคยวิเคราะห์
+- **สำหรับ Linux x86_64 / Portable:** ดาวน์โหลด `undocy-v0.1.1-linux-x64.tar.gz` หรือ `undocy-v0.1.1-windows-x64.zip` จากหน้า Release เดียวกัน
+
 ### วิธีที่ 1 — ติดตั้งเป็น Plugin บน Google Antigravity
 
 > อ้างอิงคู่มือเต็ม: [`INSTALL-ANTIGRAVITY.md`](INSTALL-ANTIGRAVITY.md)
@@ -590,7 +600,7 @@ graph LR
 </p>
 
 ```text
-กรุณาติดตั้ง Undocy 0.1.0b (Pure MCP-Only, 23 model-visible / 62 total tools, Embedded Hub + Local Git Studio) เป็น Google Antigravity plugin ตามขั้นตอนในไฟล์ INSTALL-ANTIGRAVITY.md ของรีโพ https://github.com/xTanTHaix/Undocy
+กรุณาติดตั้ง Undocy 0.1.1 (schema 0.1.0b, Pure MCP-Only, 23 model-visible / 62 total tools, Embedded Hub + Local Git Studio) เป็น Google Antigravity plugin ตามขั้นตอนในไฟล์ INSTALL-ANTIGRAVITY.md ของรีโพ https://github.com/xTanTHaix/Undocy
 1. ตรวจ OS (รองรับ Windows 11 x64 และ Linux x86_64), Python 3.12+ และไบนารี undocy-mcp (ถ้าไม่มีให้ build จากซอร์สด้วย Rust >= 1.88)
 2. สร้างโฟลเดอร์ plugin `undocy` พร้อม plugin.json, mcp_config.json (ลงทะเบียนเฉพาะ server "undocy" ตัวเดียว เพราะ ur_* ถูก proxy ข้างในแล้ว), และคัดลอก skills/undocy-archaeologist/ ทั้งโฟลเดอร์ (รวม references/)
 3. ตรวจ Zero-CLI contract (undocy-mcp scan -> exit 2, stdout 0 bytes) และทดสอบ MCP handshake ว่าได้ครบ 62 tools / 5 static + 3 template resources / 4 prompts
@@ -602,7 +612,7 @@ graph LR
 > อ้างอิงคู่มือเต็ม: [`INSTALL-MCP.md`](INSTALL-MCP.md)
 
 ```text
-กรุณาติดตั้ง Undocy 0.1.0b (Pure MCP-Only, 23 model-visible / 62 total tools, Embedded Hub + Local Git Studio) พร้อม companion skill ลงใน agent harness ที่คุณกำลังทำงานอยู่ ตามขั้นตอนในไฟล์ INSTALL-MCP.md ของรีโพ https://github.com/xTanTHaix/Undocy
+กรุณาติดตั้ง Undocy 0.1.1 (schema 0.1.0b, Pure MCP-Only, 23 model-visible / 62 total tools, Embedded Hub + Local Git Studio) พร้อม companion skill ลงใน agent harness ที่คุณกำลังทำงานอยู่ ตามขั้นตอนในไฟล์ INSTALL-MCP.md ของรีโพ https://github.com/xTanTHaix/Undocy
 1. ตรวจ OS, Python 3.12+ และเตรียมไบนารี undocy-mcp (Windows/Linux)
 2. แสดง path ไฟล์ config MCP และ JSON ที่จะผสาน (ลงทะเบียนเฉพาะ "undocy" ตัวเดียว และใช้ "args": [] เสมอถ้าเรียกไบนารีตรง) เพื่อขออนุญาตฉันก่อนแก้ไข
 3. คัดลอก skills/undocy-archaeologist/ ทั้งโฟลเดอร์ (รวม SKILL.md และ references/) ไปยังโฟลเดอร์ skills ของ harness นี้
@@ -729,29 +739,29 @@ python -m venv desktop\.venv
 
 ---
 
-## <img src="assets/icons/dog-trophy-paw.png" alt="" width="40" align="absmiddle" /> ผลทดสอบที่ยืนยันแล้ว (v0.1.0)
+## <img src="assets/icons/dog-trophy-paw.png" alt="" width="40" align="absmiddle" /> ผลทดสอบที่ยืนยันแล้ว (v0.1.1)
 
 <details>
-<summary><strong>ดูผลทดสอบที่ยืนยันแล้ว (v0.1.0 Test Matrix)</strong></summary>
+<summary><strong>ดูผลทดสอบที่ยืนยันแล้ว (v0.1.1 Test Matrix)</strong></summary>
 
 | ชุดทดสอบ | ผลลัพธ์จริง (Windows 11 x64) |
 | :--- | :--- |
 | **Main Rust Lib + Bin (5 crates)** | `cargo fmt --check` exit `0` · `clippy -D warnings` exit `0` · **`148 passed; 0 failed`** |
-| **Integration Suites** | `suite_mcp_protocol_e2e` **`6/6`** (fuzz schema ครบ **62 tools** + `add_project` + `last_state`) · `suite_discover_rust_py` **`3/3`** · `suite_analyzer_workspace` **`6/6`** |
+| **Integration Suites** | `suite_mcp_protocol_e2e` **`6/6`** (fuzz schema ครบ **62 tools** + `add_project` + `last_state` + `rescan_slug` + `target/` guard) · `suite_discover_rust_py` **`3/3`** · `suite_analyzer_workspace` **`6/6`** |
 | **`undocy-review` (23 crates, 0 external deps)** | `fmt` `0` · `clippy -D warnings` `0` · **`320 passed; 0 failed`** · self-scan: **`APPROVE_WITH_NOTES · 77/100 · critical=0`**, non-test `INV-IDX-001 = 0`, non-test `SEC-SECRET-001 = 0` (`golden_tp.rs:47` ยังตรวจเจอ) |
 | **Desktop Wrapper (`desktop/tests/`)** | Unified Embedded Hub mode (`--legacy-ui` fallback) · `python -m pytest` **`187 passed`** · `ruff check mcp_bridge.py desktop` **ผ่าน 100%** · `--selftest` read-only exit `0` |
 | **i18n (`en.json ↔ th.json`)** | **`580/580` keys** (`22` sections, รวม Studio `396` keys, `0` missing, `0` `{placeholder}` mismatch) · `DOCy Code Radar` embedded `I18N`: **`70/70`** |
-| **Embedded Hub Bundle (`hub.html`)** | **`2,896,799` bytes (`2.76 MiB`)** · ฝังในทั้ง Windows & Linux `undocy-mcp` release builds |
+| **Embedded Hub Bundle (`hub.html`)** | **`2,897,685` bytes (`2.76 MiB`)** · ฝังในทั้ง Windows & Linux `undocy-mcp` release builds |
 | **Linux x86_64 Release (`rust:bookworm` / `rustc 1.100.1`)** | `target-linux/release/undocy-mcp` (`18.84 MB`) · `ur-cli` (`3.63 MB`) · `ur-mcp` (`1.03 MB`) · Zero-CLI exit `2` (`0` B stdout) · Handshake `0.02s`: **`62` tools (`23` model-visible / `39` app-only)** |
 
 </details>
 
 ---
 
-## ขนาดโค้ดเบส (Codebase Breakdown · v0.1.0)
+## ขนาดโค้ดเบส (Codebase Breakdown · v0.1.1)
 
 <details>
-<summary><strong>ดูสถิติภาษาและบรรทัดโค้ดจริง (Pure SLOC · v0.1.0 — 286 ไฟล์ / 163,230 SLOC)</strong></summary>
+<summary><strong>ดูสถิติภาษาและบรรทัดโค้ดจริง (Pure SLOC · v0.1.0 baseline — 286 ไฟล์ / 163,230 SLOC)</strong></summary>
 
 | Language | Files | Pure SLOC | Share |
 | :--- | ---: | ---: | ---: |
@@ -773,6 +783,43 @@ python -m venv desktop\.venv
 
 - **Music Deck (Optional Online Feature):** ฟีเจอร์เล่นเพลง SoundCloud และลิงก์ Ko-fi / GitHub Issues โหลดแบบ lazy เมื่อผู้ใช้กดเปิดเท่านั้น (แกนวิเคราะห์โค้ด, Hub, Review และ Studio ทำงานแบบออฟไลน์ 100%)
 - *(หมายเหตุการเก็บงาน v0.1.0: ข้อจำกัดเดิมทั้ง 4 ข้อ — Self-scan `INV-IDX-001` / `SEC-SECRET-001`, Standalone Desktop Parity via Unified Embedded Hub, Studio & Legacy Views `i18n/*.json` consolidation, และ Linux x86_64 release builds — แก้ไขและทดสอบผ่านครบทั้งหมดแล้ว)*
+
+---
+
+<a id="changelog"></a>
+## 📜 Changelog
+
+<table width="100%">
+<tr>
+<td colspan="2" valign="top">
+<details>
+<summary><strong>0.1.1 (v0.1.1)</strong></summary>
+
+**รุ่นแก้บั๊ก (Bug-Fix Patch): แก้ปุ่ม Refresh และ Add/Re-add ไม่อัปเดตข้อมูลล่าสุด (`BUG-001` / `BUG-002`), เพิ่มตัวกรองกันรีโปขยะโผล่เองตอน Turn-0 (`BUG-003`), และเพิ่มคู่มือติดตั้งผ่าน Windows `.exe` Installer**
+
+- **Real Rescan on Refresh (`BUG-001`):** ขยาย `undocy_app_hub_status` รองรับ `rescan_slug` (คงจำนวน `23` model-visible / `39` app-only / `62` total tools เท่าเดิม) เชื่อม `#btn-refresh` และ `#btn-overview-refresh` ให้สแกนไฟล์ล่าสุดจริง, ล้าง `graphLangsCache` / `graphCycleCountCache`, และปรับ `read_project_ir()` ให้เลือก `cache/last_ir.json` เมื่อ `mtime` เท่ากัน (`ct >= rt`)
+- **Add / Re-add / Delete Live Sync (`BUG-002`):** รวม flow สแกนไว้ใน `rescan_project_workspace()` เดียวกัน, ตัด prefix `\\?\` บน Windows ก่อนสแกน, คง delta เมื่อสแกนซ้ำ, ลบ `cache/last_ir.json` เก่าและรีเซ็ต metadata เป็น `0` เมื่อรีโปไม่เหลือไฟล์ซอร์ส, และ sync `EngineContext` + re-arm `WorkspaceWatcher` หลัง add/re-add/refresh
+- **Turn-0 Root Guard & Ancestor Normalization (`BUG-003`):** เพิ่ม `classify_auto_root()` ใน `roots.rs` กันการ auto-scan / auto-register โฟลเดอร์ที่ไม่ใช่โปรเจกต์ (`filesystem_root`, `user_home_directory`, `hub_dir`, `system_dir`, `app_config_dir`, `app_install_dir` เช่น Electron, `app_version_dir`, และ `ignored_build_dir` เช่น `target/`), เดินขึ้นหา ancestor ที่ลงทะเบียนไว้แล้วหรือ `.git` root แทนแตกการ์ดโฟลเดอร์ย่อย, และแยก log `turn0_auto_scan` ออกจาก `undocy_workspace_manifest`
+- **Windows x64 Installer Documentation:** เพิ่มขั้นตอนติดตั้ง **`Undocy-Setup-0.1.1-x64.exe`** (Per-User, ไม่ต้อง Admin, พร้อม `unins000.exe`) และลิงก์ดาวน์โหลดพร้อม `SHA256SUMS.txt`
+
+</details>
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+<details>
+<summary><strong>0.1.0 (v0.1.0)</strong></summary>
+
+**รุ่นเปิดตัวแรก: Pure MCP-Only Codebase Archaeology & Review (`23` model-visible / `39` app-only / `62` total tools), Embedded SEP-1865 Hub UI, Zero-Dep `undocy-review` (23 crates), Local Git Studio, Verifiable SVG Badge, Unified Standalone Desktop & Linux/Windows Releases**
+
+- **Unified Pure-MCP Server (`undocy-mcp` + `undocy-review` proxy):** `14` core `undocy_*` + `9` proxied `ur_*` + `39` app-only `undocy_app_*`, `5` static + `3` template resources, `4` prompts, Zero-CLI contract (exit `2`, `0 B` stdout)
+- **Embedded Hub & Local Git Studio (`hub.html`):** Home (Static Save 33 ฟิลด์), Overview A3 + Polar Rose, Wiring Circuit & Conduit Module Map, Audit 10 มิติ, Contracts, Deep Review + Badge Export (`SHA-256`), Journal, File Explorer (Undo 10 รอบ + image preview), `DOCy Code Radar` (TH/EN)
+- **Cross-Platform & CI:** รองรับ Windows 11 x64 (`Undocy-Setup-0.1.0-x64.exe`, `.zip`) และ Linux x86_64 (`.tar.gz`), GitHub Actions CI เขียวครบ `7/7` (รวม SonarCloud `BUG: 0`), `pytest 187 passed`, `undocy-review 320 passed`, สัญญาอนุญาต MIT ครบทุก crate
+
+</details>
+</td>
+</tr>
+</table>
 
 ---
 

@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "ur-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-clones",
  "ur-core",
@@ -31,18 +31,18 @@ dependencies = [
 
 [[package]]
 name = "ur-clones"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
 ]
 
 [[package]]
 name = "ur-core"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "ur-diff"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
  "ur-fs",
@@ -52,21 +52,21 @@ dependencies = [
 
 [[package]]
 name = "ur-dossier"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
 ]
 
 [[package]]
 name = "ur-effects"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
 ]
 
 [[package]]
 name = "ur-export"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
  "ur-dossier",
@@ -77,18 +77,18 @@ dependencies = [
 
 [[package]]
 name = "ur-fs"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "ur-graph"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
 ]
 
 [[package]]
 name = "ur-invariant"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
  "ur-effects",
@@ -97,7 +97,7 @@ dependencies = [
 
 [[package]]
 name = "ur-ir"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
  "ur-fs",
@@ -106,14 +106,14 @@ dependencies = [
 
 [[package]]
 name = "ur-lexer"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
 ]
 
 [[package]]
 name = "ur-mcp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-clones",
  "ur-core",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "ur-ownership"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
  "ur-graph",
@@ -136,7 +136,7 @@ dependencies = [
 
 [[package]]
 name = "ur-parser-py"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
  "ur-lexer",
@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "ur-parser-rs"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
  "ur-lexer",
@@ -152,7 +152,7 @@ dependencies = [
 
 [[package]]
 name = "ur-poc"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
  "ur-sha256",
@@ -160,11 +160,11 @@ dependencies = [
 
 [[package]]
 name = "ur-pool"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "ur-redact"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
  "ur-sha256",
@@ -172,7 +172,7 @@ dependencies = [
 
 [[package]]
 name = "ur-rules"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
  "ur-effects",
@@ -182,11 +182,11 @@ dependencies = [
 
 [[package]]
 name = "ur-sha256"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "ur-taint"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
  "ur-sha256",
@@ -194,7 +194,7 @@ dependencies = [
 
 [[package]]
 name = "ur-verdict"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ur-core",
 ]

@@ -1,11 +1,11 @@
 ---
 name: install-undocy-antigravity
-description: One-shot installation prompt to package and install Undocy 0.1.0b (Pure MCP-Only full-project analyzer for Python and Rust, plus PyO3 bridges, unified undocy-review proxy, embedded MCP App Hub with Local Git Studio) as a Google Antigravity plugin (`plugin.json`, `mcp_config.json`, `skills/undocy-archaeologist/`). Trigger when the user pastes this prompt into Google Antigravity. Requires restarting Google Antigravity or reloading with `Ctrl+R` after installation. Do NOT claim macOS support or unbuilt native side-pane plugin APIs.
+description: One-shot installation prompt to package and install Undocy 0.1.1 (Pure MCP-Only full-project analyzer for Python and Rust, plus PyO3 bridges, unified undocy-review proxy, embedded MCP App Hub with Local Git Studio) as a Google Antigravity plugin (`plugin.json`, `mcp_config.json`, `skills/undocy-archaeologist/`). Trigger when the user pastes this prompt into Google Antigravity. Requires restarting Google Antigravity or reloading with `Ctrl+R` after installation. Do NOT claim macOS support or unbuilt native side-pane plugin APIs.
 ---
 
-# Install Undocy `0.1.0b` as a Google Antigravity Plugin
+# Install Undocy `0.1.1` as a Google Antigravity Plugin
 
-Package and install **Undocy `0.1.0b`** (crate version `0.1.0`, **Pure MCP-Only**, **Zero CLI**) as a **Google Antigravity plugin** so its MCP server and companion skill turn on/off together as one unit.
+Package and install **Undocy `0.1.1`** (crate version `0.1.1`, schema `0.1.0b`, **Pure MCP-Only**, **Zero CLI**) as a **Google Antigravity plugin** so its MCP server and companion skill turn on/off together as one unit.
 
 - **Official Repository:** `https://github.com/xTanTHaix/Undocy` *(If this remote URL is not yet reachable or the user provided a local path/fork URL, use the user's local checkout or ask them for the repository URL before cloning.)*
 - **Officially Supported OSes:** **Windows 11 x64** and **Linux x86_64** only. If running on another OS, warn the user clearly and stop.
@@ -17,7 +17,7 @@ Package and install **Undocy `0.1.0b`** (crate version `0.1.0`, **Pure MCP-Only*
 - **Two UI Surfaces & Dependency Contract (`requirements-plugin.txt` / `desktop/requirements.txt`):**
   - **Embedded MCP App Hub (`ui://undocy/hub.html`, opened via `undocy_open_hub`):** bundled directly inside `undocy-mcp` (includes workspaces, wiring graphs, reports, deep review, and **Local Git Studio**). Set optional **`UNDOCY_APP_HTML`** to a local built HTML file (max 10 MiB, e.g. `mcp_app/dist/hub.html`) to iterate on the UI without rebuilding Rust. Requires **ZERO external pip packages**.
   - **Optional Standalone Desktop Shell (`desktop/hub_app.py` / `desktop/run.ps1`):** `requirements-plugin.txt` marks **`pywebview>=5.0`** as an **optional** dependency for Undocy/MCP overall — it is **not** needed for `undocy-mcp`, `mcp_bridge.py`, or the embedded MCP App Hub. It is **required only if you choose to run the standalone `desktop/hub_app.py` window**, which renders strictly via `pywebview` (no browser fallback, no `--serve`, exits with code `1` if `pywebview` is absent; verified with **`pywebview 6.2.1`** on Windows 11 x64 + WebView2).
-- **Scope Note:** `0.1.0b` ships the **Pure MCP-Only backend (`23` model-visible / `62` total tools, `5` static + `3` template resources, `4` prompts) + companion skill + embedded MCP App Hub with Local Git Studio (`ui://undocy/hub.html`) + optional standalone `pywebview>=5.0` desktop shell (`desktop/`)**. Antigravity `plugin.json` registers the MCP server and companion skill; do not claim an unbuilt native Antigravity side-pane host API inside `plugin.json`.
+- **Scope Note:** `0.1.1` ships the **Pure MCP-Only backend (`23` model-visible / `62` total tools, `5` static + `3` template resources, `4` prompts) + companion skill + embedded MCP App Hub with Local Git Studio (`ui://undocy/hub.html`) + optional standalone `pywebview>=5.0` desktop shell (`desktop/`) + Windows x64 installer (`Undocy-Setup-0.1.1-x64.exe`)**. Antigravity `plugin.json` registers the MCP server and companion skill; do not claim an unbuilt native Antigravity side-pane host API inside `plugin.json`.
 
 ## Step 1 — Check Prerequisites, Preflight Plugin Inventory & Obtain Undocy
 
@@ -82,7 +82,7 @@ Ask for confirmation before overwriting an existing `undocy` plugin directory, t
      "name": "undocy",
      "displayName": "Undocy",
      "logo": "assets/logo.png",
-     "version": "0.1.0",
+     "version": "0.1.1",
      "author": "xTanTHaix",
      "homepage": "https://github.com/xTanTHaix/Undocy",
      "repository": {
@@ -136,7 +136,7 @@ Ask for confirmation before overwriting an existing `undocy` plugin directory, t
 
 Run read-only checks before finishing:
 1. Confirm `<PATH_TO_UNDOCY_MCP_BINARY> scan` exits with code `2` and emits `0` bytes on `stdout`.
-2. Confirm MCP stdio handshake returns `serverInfo.name == "undocy"`, `version == "0.1.0"`, **`23` model-visible tools** (`14` `undocy_*` + `9` `ur_*`), **`39` app-only `undocy_app_*` tools** (**`62` total** in `tools/list`), **`4` prompts**, and **`5` static resources** (`4` `undocy://workspace/*` + `ui://undocy/hub.html`) plus **`3` session templates**, with pure JSON-RPC on `stdout`.
+2. Confirm MCP stdio handshake returns `serverInfo.name == "undocy"`, `version == "0.1.1"`, **`23` model-visible tools** (`14` `undocy_*` + `9` `ur_*`), **`39` app-only `undocy_app_*` tools** (**`62` total** in `tools/list`), **`4` prompts**, and **`5` static resources** (`4` `undocy://workspace/*` + `ui://undocy/hub.html`) plus **`3` session templates**, with pure JSON-RPC on `stdout`.
 3. Confirm `<HUB_DIR>` (or default `<INSTALL_DIR>/workspaces/`) is writable so scanned repositories remain 100% free of `.undocy/` clutter.
 4. **Optional (only if you installed `desktop/.venv`):** Confirm `pywebview>=5.0` is installed and `--selftest` passes read-only:
    ```powershell

@@ -21,7 +21,10 @@ use crate::prompts::{get_prompt, list_prompts};
 use crate::resources::{
     SubscriptionManager, list_resource_templates, list_resources, read_resource,
 };
-use crate::roots::{WorkspaceBinding, cwd_fallback_binding, parse_roots_list_result};
+use crate::roots::{
+    AutoRootDecision, WorkspaceBinding, classify_auto_root, cwd_fallback_binding,
+    parse_roots_list_result,
+};
 use crate::schemas::{mcp_app_tool_catalog_json, tool_catalog_json};
 use crate::session_store::SessionStore;
 use crate::tools::EngineContext;
@@ -67,12 +70,24 @@ impl McpServer {
     /// Returns an error string if the centralized hub or directory scanner cannot initialize.
     pub fn new(initial_binding: WorkspaceBinding) -> Result<Self, String> {
         let hub = WorkspaceHub::open_default().map_err(|e| e.to_string())?;
+        let registry = hub.load_registry();
+        let (effective_root, auto_root_skip_reason) =
+            match classify_auto_root(&initial_binding.root, &registry, hub.root()) {
+                AutoRootDecision::Allow(norm_root) => (norm_root, None),
+                AutoRootDecision::Skip(reason) => {
+                    tracing::info!(
+                        root = %initial_binding.root.display(),
+                        reason = reason,
+                        "skipping Turn-0 auto-scan/register for non-project directory"
+                    );
+                    (initial_binding.root.clone(), Some(reason))
+                }
+            };
         let project_ws = hub
-            .resolve_project_lazy(&initial_binding.root)
+            .resolve_project_lazy(&effective_root)
             .map_err(|e| e.to_string())?;
-        let mut scanner =
-            WorkspaceScanner::new(initial_binding.root.clone(), initial_binding.source)
-                .map_err(|e| e.to_string())?;
+        let mut scanner = WorkspaceScanner::new(effective_root.clone(), initial_binding.source)
+            .map_err(|e| e.to_string())?;
         scanner.set_hub_identity(
             project_ws.slug.clone(),
             project_ws.project_dir.to_string_lossy().replace('\\', "/"),
@@ -80,25 +95,29 @@ impl McpServer {
         );
         let sessions = SessionStore::new_in_dir(project_ws.cache_dir.clone());
         let last_ir = sessions.load_last_ir();
-        let watcher = match WorkspaceWatcher::start(&initial_binding.root) {
-            Ok(w) => {
-                if !w.is_active() {
-                    tracing::warn!(
-                        root = %initial_binding.root.display(),
-                        "workspace watcher inactive on this filesystem; falling back to on-demand scans"
-                    );
+        let watcher = if auto_root_skip_reason.is_some() {
+            None
+        } else {
+            match WorkspaceWatcher::start(&effective_root) {
+                Ok(w) => {
+                    if !w.is_active() {
+                        tracing::warn!(
+                            root = %effective_root.display(),
+                            "workspace watcher inactive on this filesystem; falling back to on-demand scans"
+                        );
+                    }
+                    Some(w)
                 }
-                Some(w)
-            }
-            Err(err) => {
-                tracing::warn!(error = %err, "failed to start workspace watcher; falling back to on-demand scans");
-                None
+                Err(err) => {
+                    tracing::warn!(error = %err, "failed to start workspace watcher; falling back to on-demand scans");
+                    None
+                }
             }
         };
 
         Ok(Self {
             ctx: EngineContext {
-                workspace_root: initial_binding.root,
+                workspace_root: effective_root,
                 hub,
                 project_ws,
                 scanner,
@@ -107,6 +126,7 @@ impl McpServer {
                 last_ir,
                 sessions,
                 subscriptions: SubscriptionManager::default(),
+                auto_root_skip_reason,
             },
             client_supports_roots: false,
             pending_roots_request_id: None,
@@ -470,13 +490,33 @@ impl McpServer {
     }
 
     fn rebind_and_scan(&mut self, binding: WorkspaceBinding) -> Vec<Value> {
-        let (target_root, root_source) =
+        let (raw_root, root_source) =
             if WorkspaceScanner::new(binding.root.clone(), RootSource::RootsList).is_ok() {
                 (binding.root, RootSource::RootsList)
             } else {
                 let fb = cwd_fallback_binding();
                 (fb.root, fb.source)
             };
+        let registry = self.ctx.hub.load_registry();
+        let target_root = match classify_auto_root(&raw_root, &registry, self.ctx.hub.root()) {
+            AutoRootDecision::Allow(norm_root) => {
+                self.ctx.auto_root_skip_reason = None;
+                norm_root
+            }
+            AutoRootDecision::Skip(reason) => {
+                tracing::info!(
+                    root = %raw_root.display(),
+                    reason = reason,
+                    "skipping roots/list auto-scan/register for non-project directory"
+                );
+                self.ctx.workspace_root = raw_root;
+                self.ctx.watcher = None;
+                self.ctx.manifest = None;
+                self.ctx.last_ir = None;
+                self.ctx.auto_root_skip_reason = Some(reason);
+                return Vec::new();
+            }
+        };
         if let Ok(project_ws) = self.ctx.hub.resolve_project_lazy(&target_root)
             && let Ok(mut scanner) = WorkspaceScanner::new(target_root.clone(), root_source)
         {
@@ -509,8 +549,16 @@ impl McpServer {
     }
 
     fn scan_current_workspace(&mut self) -> Vec<Value> {
+        if let Some(reason) = self.ctx.auto_root_skip_reason {
+            tracing::debug!(
+                root = %self.ctx.workspace_root.display(),
+                reason = reason,
+                "Turn-0 auto-scan suppressed"
+            );
+            return Vec::new();
+        }
         match self.ctx.scanner.scan_full() {
-            Ok(manifest) => self.ctx.record_scan_outputs(manifest),
+            Ok(manifest) => self.ctx.record_turn0_scan_outputs(manifest),
             Err(err) => {
                 tracing::warn!(error = %err, "Turn-0 workspace scan failed");
                 Vec::new()

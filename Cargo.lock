@@ -835,7 +835,7 @@ dependencies = [
 
 [[package]]
 name = "undocy-automata"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "thiserror",
@@ -843,7 +843,7 @@ dependencies = [
 
 [[package]]
 name = "undocy-discover"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blake3",
  "ignore",
@@ -863,7 +863,7 @@ dependencies = [
 
 [[package]]
 name = "undocy-harness"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blake3",
  "libloading",
@@ -879,7 +879,7 @@ dependencies = [
 
 [[package]]
 name = "undocy-mcp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blake3",
  "schemars",
@@ -897,7 +897,7 @@ dependencies = [
 
 [[package]]
 name = "undocy-studio"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blake3",
  "serde",

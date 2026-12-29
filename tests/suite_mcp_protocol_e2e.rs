@@ -1209,4 +1209,87 @@ fn suite_19b_analyzer_hub_prompts_progress_logging_and_zero_pollution() {
         json!(["same-name-2"])
     );
     let _ = client_c.close();
+
+    // BUG-001 E2E: live edit + `undocy_app_hub_status { rescan_slug }` reflects updated file count immediately.
+    fs::write(
+        added_repo.join("new_file.py"),
+        "def extra():\n    return 42\n",
+    )
+    .expect("write new_file.py");
+    let mut client_d = McpClient::spawn_with_hub(&repo_b, &hub);
+    client_d.send(&json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": { "protocolVersion": "2025-03-26", "capabilities": {} }
+    }));
+    let _ = client_d.recv_json(3_000);
+    client_d.send(&json!({
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+            "name": "undocy_app_hub_status",
+            "arguments": { "rescan_slug": added_slug }
+        }
+    }));
+    let rescan_resp = client_d.recv_json(5_000);
+    let rescan_sc = &rescan_resp["result"]["structuredContent"];
+    assert_eq!(rescan_sc["rescan"]["ok"], true);
+    assert_eq!(rescan_sc["rescan"]["files_scanned"], 2);
+    let updated_entry = rescan_sc["projects"]
+        .as_array()
+        .expect("projects array")
+        .iter()
+        .find(|p| p["slug"] == added_slug)
+        .expect("added project present");
+    assert_eq!(updated_entry["files_scanned"], 2);
+    let _ = client_d.close();
+
+    // BUG-003 E2E: launching inside `<repo>/target` must NOT register a spurious `target` project,
+    // and calling `undocy_workspace_manifest` there must fail closed instead of scanning build junk.
+    let target_sub = added_repo.join("target");
+    fs::create_dir_all(&target_sub).expect("mkdir target");
+    fs::write(target_sub.join("junk.js"), "console.log('generated');\n").expect("write junk");
+    let mut client_e = McpClient::spawn_with_hub(&target_sub, &hub);
+    client_e.send(&json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": { "protocolVersion": "2025-03-26", "capabilities": {} }
+    }));
+    let _ = client_e.recv_json(3_000);
+    client_e.send(&json!({
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": { "name": "undocy_app_hub_status", "arguments": {} }
+    }));
+    let target_status = client_e.recv_json(3_000);
+    let slugs: Vec<&str> = target_status["result"]["structuredContent"]["projects"]
+        .as_array()
+        .expect("projects")
+        .iter()
+        .filter_map(|p| p["slug"].as_str())
+        .collect();
+    assert!(
+        !slugs.contains(&"target"),
+        "target build dir must never auto-register: {slugs:?}"
+    );
+    client_e.send(&json!({
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": { "name": "undocy_workspace_manifest", "arguments": {} }
+    }));
+    let refused = client_e.recv_json(3_000);
+    assert_eq!(refused["result"]["isError"], true);
+    assert!(
+        refused["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap_or("")
+            .contains("ignored_build_dir"),
+        "expected ignored_build_dir refusal, got {refused}"
+    );
+    let _ = client_e.close();
 }

@@ -572,7 +572,11 @@ pub struct OpenHubInput {
 /// App-only input: `undocy_app_hub_status`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct AppHubStatusInput {}
+pub struct AppHubStatusInput {
+    /// Optional project slug to force a fresh full static scan before returning hub status.
+    #[serde(default)]
+    pub rescan_slug: Option<String>,
+}
 
 /// Section selector for `undocy_app_project_data`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -1235,7 +1239,7 @@ pub fn mcp_app_tool_catalog_json() -> Vec<Value> {
         }),
         json!({
             "name": "undocy_app_hub_status",
-            "description": "App-only: list tracked workspace hub projects and metadata.",
+            "description": "App-only: list tracked workspace hub projects and metadata; optionally pass rescan_slug to force a fresh static scan of that project first.",
             "inputSchema": to_strict_json(schema_for!(AppHubStatusInput)),
             "_meta": {
                 "ui": {

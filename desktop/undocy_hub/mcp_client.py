@@ -120,7 +120,7 @@ class McpStdioBridge:
         hub_html: Path | None = None,
         *,
         cwd: Path | None = None,
-        client_version: str = "0.1.0",
+        client_version: str = "0.1.1",
         init_timeout_s: float = _DEFAULT_INIT_TIMEOUT_S,
         call_timeout_s: float = _DEFAULT_CALL_TIMEOUT_S,
     ) -> None:

@@ -1,6 +1,6 @@
 {
   "name": "undocy-mcp-app",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Self-contained MCP App (SEP-1865) UI for Undocy Hub in Antigravity aux_pane and global views.",
   "scripts": {
