@@ -568,17 +568,19 @@ mod tests {
             classify_auto_root_with_env(&tmp.path().join("sys").join("bin"), &registry, &env),
             AutoRootDecision::Skip("system_dir")
         );
+        let canon_repo = canonical_clean(&repo_root);
+        let canon_git_repo = canonical_clean(&git_repo);
         assert_eq!(
             classify_auto_root_with_env(&crates_dir, &registry, &env),
-            AutoRootDecision::Allow(repo_root.clone())
+            AutoRootDecision::Allow(canon_repo.clone())
         );
         assert_eq!(
             classify_auto_root_with_env(&git_sub, &registry, &env),
-            AutoRootDecision::Allow(git_repo)
+            AutoRootDecision::Allow(canon_git_repo)
         );
         assert_eq!(
             classify_auto_root_with_env(&repo_root, &registry, &env),
-            AutoRootDecision::Allow(repo_root)
+            AutoRootDecision::Allow(canon_repo)
         );
     }
 
