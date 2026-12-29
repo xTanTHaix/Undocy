@@ -35,14 +35,16 @@ pub struct AutoRootEnv {
 }
 
 impl AutoRootEnv {
-    /// Capture real OS/environment directories for the active process.
+    /// Capture real OS/environment directories for the active process,
+    /// canonicalized to match [`classify_auto_root`] (prevents Windows 8.3 short-path
+    /// mismatches such as `RUNNER~1` vs `runneradmin`, and POSIX symlink drift).
     #[must_use]
     pub fn from_process(hub_root: &Path) -> Self {
         let home_dir = std::env::var_os("USERPROFILE")
             .or_else(|| std::env::var_os("HOME"))
             .filter(|v| !v.is_empty())
-            .map(PathBuf::from);
-        let temp_dir = Some(std::env::temp_dir());
+            .map(|v| canonical_clean(Path::new(&v)));
+        let temp_dir = Some(canonical_clean(&std::env::temp_dir()));
         let mut config_prefixes: Vec<PathBuf> = Vec::new();
         for var in [
             "APPDATA",
@@ -53,7 +55,7 @@ impl AutoRootEnv {
             "XDG_DATA_HOME",
         ] {
             if let Some(v) = std::env::var_os(var).filter(|v| !v.is_empty()) {
-                config_prefixes.push(PathBuf::from(v));
+                config_prefixes.push(canonical_clean(Path::new(&v)));
             }
         }
         if let Some(home) = &home_dir {
@@ -71,29 +73,29 @@ impl AutoRootEnv {
                 ".rustup",
                 "AppData",
             ] {
-                config_prefixes.push(home.join(rel));
+                config_prefixes.push(canonical_clean(&home.join(rel)));
             }
         }
         let system_prefixes = if cfg!(windows) {
             vec![
-                PathBuf::from("C:/Windows"),
-                PathBuf::from("C:/Program Files"),
-                PathBuf::from("C:/Program Files (x86)"),
+                canonical_clean(Path::new("C:/Windows")),
+                canonical_clean(Path::new("C:/Program Files")),
+                canonical_clean(Path::new("C:/Program Files (x86)")),
             ]
         } else {
             vec![
-                PathBuf::from("/usr"),
-                PathBuf::from("/etc"),
-                PathBuf::from("/bin"),
-                PathBuf::from("/sbin"),
-                PathBuf::from("/lib"),
-                PathBuf::from("/lib64"),
-                PathBuf::from("/var"),
-                PathBuf::from("/proc"),
-                PathBuf::from("/sys"),
-                PathBuf::from("/dev"),
-                PathBuf::from("/System"),
-                PathBuf::from("/Library"),
+                canonical_clean(Path::new("/usr")),
+                canonical_clean(Path::new("/etc")),
+                canonical_clean(Path::new("/bin")),
+                canonical_clean(Path::new("/sbin")),
+                canonical_clean(Path::new("/lib")),
+                canonical_clean(Path::new("/lib64")),
+                canonical_clean(Path::new("/var")),
+                canonical_clean(Path::new("/proc")),
+                canonical_clean(Path::new("/sys")),
+                canonical_clean(Path::new("/dev")),
+                canonical_clean(Path::new("/System")),
+                canonical_clean(Path::new("/Library")),
             ]
         };
         Self {
@@ -101,9 +103,18 @@ impl AutoRootEnv {
             temp_dir,
             config_prefixes,
             system_prefixes,
-            hub_root: hub_root.to_path_buf(),
+            hub_root: canonical_clean(hub_root),
         }
     }
+}
+
+/// Canonicalize when the path exists and strip Windows verbatim drive prefixes (`\\?\`).
+///
+/// Using this helper on *both* candidate paths and environment prefixes ensures
+/// comparisons stay symmetric across Windows 8.3 short paths (`RUNNER~1`) and symlinks.
+fn canonical_clean(path: &Path) -> PathBuf {
+    let canonical = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    clean_display_path(&canonical)
 }
 
 /// Normalize path separators, drop Windows verbatim prefix (`\\?\`), and trim trailing slashes.
@@ -201,14 +212,22 @@ fn looks_like_app_version_dir(dir: &Path) -> bool {
     !ver.is_empty() && ver.contains('.') && ver.bytes().all(|b| b.is_ascii_digit() || b == b'.')
 }
 
-fn has_ignored_component(path: &Path, skip_prefix: Option<&Path>) -> bool {
-    let rel = skip_prefix
-        .and_then(|p| path.strip_prefix(p).ok())
-        .unwrap_or(path);
-    rel.components().any(|comp| {
-        comp.as_os_str()
-            .to_str()
-            .is_some_and(|name| IGNORED_DIR_NAMES.contains(&name))
+fn has_ignored_component_after(cand_key: &str, skip_key: Option<&str>) -> bool {
+    let rel = match skip_key {
+        Some(sk) => cand_key
+            .strip_prefix(sk)
+            .and_then(|rest| rest.strip_prefix('/'))
+            .unwrap_or(cand_key),
+        None => cand_key,
+    };
+    rel.split('/').any(|name| {
+        if cfg!(windows) {
+            IGNORED_DIR_NAMES
+                .iter()
+                .any(|ignored| ignored.eq_ignore_ascii_case(name))
+        } else {
+            IGNORED_DIR_NAMES.contains(&name)
+        }
     })
 }
 
@@ -217,12 +236,13 @@ fn reject_reason(candidate: &Path, env: &AutoRootEnv) -> Option<&'static str> {
         return Some("filesystem_root");
     }
     let cand_key = norm_key(candidate);
-    let hub_key = norm_key(&env.hub_root);
+    let hub_clean = canonical_clean(&env.hub_root);
+    let hub_key = norm_key(&hub_clean);
     if is_same_or_descendant(&cand_key, &hub_key) {
         return Some("hub_dir");
     }
 
-    let temp_clean = env.temp_dir.as_deref().map(clean_display_path);
+    let temp_clean = env.temp_dir.as_deref().map(canonical_clean);
     let temp_key = temp_clean.as_deref().map(norm_key);
     let inside_temp = temp_key
         .as_deref()
@@ -232,14 +252,14 @@ fn reject_reason(candidate: &Path, env: &AutoRootEnv) -> Option<&'static str> {
     }
 
     if let Some(home) = &env.home_dir {
-        let home_key = norm_key(home);
+        let home_key = norm_key(&canonical_clean(home));
         if cand_key == home_key {
             return Some("user_home_directory");
         }
     }
 
     for sys_dir in &env.system_prefixes {
-        if is_same_or_descendant(&cand_key, &norm_key(sys_dir)) {
+        if is_same_or_descendant(&cand_key, &norm_key(&canonical_clean(sys_dir))) {
             return Some("system_dir");
         }
     }
@@ -248,7 +268,7 @@ fn reject_reason(candidate: &Path, env: &AutoRootEnv) -> Option<&'static str> {
     // containing `%LOCALAPPDATA%\Temp`), so ephemeral test workspaces pass while real app dirs
     // and nested `.config` trees remain blocked.
     for cfg_dir in &env.config_prefixes {
-        let cfg_key = norm_key(cfg_dir);
+        let cfg_key = norm_key(&canonical_clean(cfg_dir));
         if inside_temp
             && temp_key
                 .as_deref()
@@ -262,11 +282,11 @@ fn reject_reason(candidate: &Path, env: &AutoRootEnv) -> Option<&'static str> {
     }
 
     let ignored_skip = if inside_temp {
-        temp_clean.as_deref()
+        temp_key.as_deref()
     } else {
         None
     };
-    if has_ignored_component(candidate, ignored_skip) {
+    if has_ignored_component_after(&cand_key, ignored_skip) {
         return Some("ignored_build_dir");
     }
     if looks_like_app_install_dir(candidate) {
@@ -285,10 +305,9 @@ pub fn classify_auto_root(
     registry: &HubRegistry,
     hub_root: &Path,
 ) -> AutoRootDecision {
-    let canonical = std::fs::canonicalize(candidate).unwrap_or_else(|_| candidate.to_path_buf());
-    let cleaned = clean_display_path(&canonical);
-    let hub_canon = std::fs::canonicalize(hub_root).unwrap_or_else(|_| hub_root.to_path_buf());
-    let env = AutoRootEnv::from_process(&clean_display_path(&hub_canon));
+    let cleaned = canonical_clean(candidate);
+    let hub_clean = canonical_clean(hub_root);
+    let env = AutoRootEnv::from_process(&hub_clean);
     classify_auto_root_with_env(&cleaned, registry, &env)
 }
 
@@ -309,7 +328,7 @@ pub fn classify_auto_root_with_env(
     registry: &HubRegistry,
     env: &AutoRootEnv,
 ) -> AutoRootDecision {
-    let cleaned = clean_display_path(candidate);
+    let cleaned = canonical_clean(candidate);
     if let Some(reason) = reject_reason(&cleaned, env) {
         return AutoRootDecision::Skip(reason);
     }
@@ -318,13 +337,15 @@ pub fn classify_auto_root_with_env(
     }
 
     let cand_key = norm_key(&cleaned);
-    let home_key = env.home_dir.as_deref().map(norm_key);
-    let temp_key = env.temp_dir.as_deref().map(norm_key);
+    let home_clean = env.home_dir.as_deref().map(canonical_clean);
+    let home_key = home_clean.as_deref().map(norm_key);
+    let temp_clean = env.temp_dir.as_deref().map(canonical_clean);
+    let temp_key = temp_clean.as_deref().map(norm_key);
 
     // 1. Prefer the deepest already-registered project ancestor (e.g. `Bopix/crates` -> `Bopix`).
     let mut best_registered: Option<(usize, PathBuf)> = None;
     for entry in registry.projects.values() {
-        let p = clean_display_path(Path::new(&entry.original_path));
+        let p = canonical_clean(Path::new(&entry.original_path));
         let p_key = norm_key(&p);
         if is_strict_descendant(&cand_key, &p_key) && p.is_dir() && reject_reason(&p, env).is_none()
         {
@@ -558,6 +579,84 @@ mod tests {
         assert_eq!(
             classify_auto_root_with_env(&repo_root, &registry, &env),
             AutoRootDecision::Allow(repo_root)
+        );
+    }
+
+    #[test]
+    fn auto_root_guard_allows_temp_workspace_under_aliased_temp_and_config_parent() {
+        use std::collections::BTreeMap;
+        use std::fs;
+
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let fake_home = tmp.path().join("runneradmin_long");
+        let fake_appdata = fake_home.join("AppData");
+        let fake_local = fake_appdata.join("Local");
+        let fake_temp = fake_local.join("Temp");
+        let fake_repo = fake_temp.join("ephemeral_repo");
+        let fake_nested_cfg = fake_home.join(".config").join("opencode");
+        let fake_hub = fake_temp.join("hub");
+        for d in [&fake_repo, &fake_nested_cfg, &fake_hub] {
+            fs::create_dir_all(d).expect("mkdir");
+        }
+
+        // On Windows, resolve the 8.3 short alias when NTFS 8.3 generation is enabled
+        // (mirrors GitHub Actions `C:\Users\RUNNER~1\AppData\Local\Temp`).
+        let aliased_temp = {
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                // Pass via env var + `raw_arg` so Rust does not CRT-escape quotes for `cmd.exe`.
+                std::process::Command::new("cmd")
+                    .env("UNDOCY_TEST_TEMP", &fake_temp)
+                    .raw_arg("/d /c for %I in (\"%UNDOCY_TEST_TEMP%\") do @echo %~sI")
+                    .output()
+                    .ok()
+                    .and_then(|out| {
+                        if out.status.success() {
+                            let s = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+                            (!s.is_empty()).then(|| PathBuf::from(s))
+                        } else {
+                            None
+                        }
+                    })
+                    .unwrap_or_else(|| fake_temp.clone())
+            }
+            #[cfg(unix)]
+            {
+                let link = tmp.path().join("temp_link");
+                std::os::unix::fs::symlink(&fake_temp, &link).expect("symlink temp");
+                link
+            }
+        };
+
+        let registry = HubRegistry {
+            schema_version: "0.1.0b".to_owned(),
+            projects: BTreeMap::new(),
+        };
+        let env = AutoRootEnv {
+            home_dir: Some(fake_home.clone()),
+            temp_dir: Some(aliased_temp),
+            config_prefixes: vec![fake_appdata, fake_local, fake_home.join(".config")],
+            system_prefixes: vec![tmp.path().join("sys")],
+            hub_root: fake_hub,
+        };
+
+        let canon_repo = canonical_clean(&fake_repo);
+        assert_eq!(
+            classify_auto_root_with_env(&canon_repo, &registry, &env),
+            AutoRootDecision::Allow(canon_repo)
+        );
+        // Nested `.config` remains strictly blocked even when `AppData/Local/Temp` is exempted.
+        assert_eq!(
+            classify_auto_root_with_env(&fake_nested_cfg, &registry, &env),
+            AutoRootDecision::Skip("app_config_dir")
+        );
+        // Real `target/` inside an ephemeral temp workspace remains blocked.
+        let fake_target = fake_repo.join("target");
+        fs::create_dir_all(&fake_target).expect("mkdir target");
+        assert_eq!(
+            classify_auto_root_with_env(&fake_target, &registry, &env),
+            AutoRootDecision::Skip("ignored_build_dir")
         );
     }
 }

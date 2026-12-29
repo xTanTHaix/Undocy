@@ -746,7 +746,7 @@ Try these right after installation:
 
 | Suite | Verified Output (Windows 11 x64 / Linux x86_64) |
 | :--- | :--- |
-| **Main Rust Lib + Bin (5 crates)** | `cargo fmt --check` exit `0` · `clippy -D warnings` exit `0` · **`148 passed; 0 failed`** |
+| **Main Rust Lib + Bin (5 crates)** | `cargo fmt --check` exit `0` · `clippy -D warnings` exit `0` · **`205 passed; 0 failed`** (`177` unit + `28` integration) |
 | **Integration Suites** | `suite_mcp_protocol_e2e` **`6/6`** (schema fuzz across **62 tools** + `add_project` + `last_state` + `rescan_slug` + `target/` guard) · `suite_discover_rust_py` **`3/3`** · `suite_analyzer_workspace` **`6/6`** |
 | **`undocy-review` (23 crates, 0 external deps)** | `fmt` `0` · `clippy -D warnings` `0` · **`320 passed; 0 failed`** · self-scan: **`APPROVE_WITH_NOTES · 77/100 · critical=0`**, non-test `INV-IDX-001 = 0`, non-test `SEC-SECRET-001 = 0` (`golden_tp.rs:47` still caught) |
 | **Desktop Wrapper (`desktop/tests/`)** | Unified Embedded Hub mode (`--legacy-ui` fallback) · `python -m pytest` **`187 passed`** · `ruff check mcp_bridge.py desktop` **100% clean** · `--selftest` read-only exit `0` |
